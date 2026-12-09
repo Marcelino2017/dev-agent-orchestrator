@@ -11,5 +11,6 @@
 | [0007](0007-roster-minimo-de-agentes.md) | Roster mínimo: un `developer` + skills por tecnología |
 | [0008](0008-registro-de-consumo-aproximado.md) | Registro de consumo desde transcripciones, como mejor esfuerzo |
 | [0009](0009-delegacion-sin-anidar.md) | Delegación de profundidad 1 y límites por turno |
+| [0010](0010-registro-de-paquetes.md) | Registro de agentes/orquestadores en `registry/` e instalación con `npx` |
 
 Formato: Contexto → Decisión → Alternativas → Consecuencias. Estado: Aceptada salvo indicación.

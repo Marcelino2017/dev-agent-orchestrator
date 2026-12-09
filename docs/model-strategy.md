@@ -14,6 +14,29 @@ La división Opus (razonar) / Sonnet (implementar) / Haiku (procesar) es sensata
 6. **Escalado puntual, no permanente**: ante un bloqueo real, el hilo principal puede pasar `model` en la delegación concreta.
 7. **Opus no se usa para tareas que Sonnet resuelve**: `developer`, `tester`, `db-specialist`, `devops` están en Sonnet.
 
+## Perfiles de coste
+
+Un solo comando ajusta modelos, esfuerzo, límites y si el diseño (`architect`) también interviene en tareas normales:
+
+```bash
+orchestrator profile                       # perfil activo y disponibles
+orchestrator profile set ahorro            # o equilibrado | calidad
+orchestrator profile set calidad --session-model opusplan
+orchestrator install --profile ahorro      # al instalar
+```
+
+| | ahorro | equilibrado (por defecto) | calidad |
+|---|---|---|---|
+| explorer, doc-writer | haiku | haiku | sonnet |
+| developer, tester, devops, db-specialist | sonnet | sonnet | sonnet (developer con esfuerzo `high`) |
+| reviewer, security-auditor | sonnet | sonnet | **opus** |
+| architect | sonnet, esfuerzo medio | opus, `high` | opus, `xhigh` |
+| `architect` en tareas normales | no | no | **sí** (`routing.planStandard`) |
+| subagentes por turno / rondas de revisión | 4 / 1 | 6 / 2 | 8 / 3 |
+| modelo de sesión recomendado | sonnet | sonnet | opusplan |
+
+El perfil sobrescribe esos valores y restaura los del núcleo; no toca los modelos de agentes de paquetes ni el resto de tu configuración. Después puedes seguir afinando con `models set`. El modelo del hilo principal solo cambia si pasas `--session-model`.
+
 ## Cómo cambiarlo
 
 ```bash

@@ -9,6 +9,7 @@ Ante cualquier solicitud de desarrollo o corrección, trabaja de forma autónoma
 - `explorer`: localizar/resumir código o documentación antes de leer varios archivos.
 - `architect`: diseño y decisiones críticas (solo `complex`).
 - `developer`, `db-specialist`, `devops`: implementar. `tester`: validar. `reviewer`, `security-auditor`: solo con riesgo o alcance amplio. `doc-writer`: documentación.
+- Si la línea "[orquestador]" nombra **agentes especializados** (disparadores de paquetes o de `triggers` en la configuración), delega en ellos en el lugar que indica la ruta en vez del agente genérico.
 - Instrucciones específicas con rutas ya conocidas; pide respuestas compactas; paralelo solo si son trabajos independientes; sin delegación anidada.
 - Escalado puntual: al delegar puedes indicar `model` (p. ej. `opus`) solo ante un bloqueo real (dos intentos fallidos); nunca por defecto.
 

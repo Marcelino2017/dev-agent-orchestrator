@@ -1,19 +1,32 @@
 # dev-agent-orchestrator
 
-Orquestador **autónomo** de agentes de IA para [Claude Code](https://code.claude.com). Se instala **por proyecto** (nunca global), clasifica cada solicitud sin gastar tokens, delega en subagentes con el modelo adecuado (Opus / Sonnet / Haiku configurables), protege el proyecto con un guardián de seguridad y registra el consumo.
+Orquestador **autónomo** de agentes de IA para [Claude Code](https://code.claude.com) y **registro** de agentes y orquestadores instalables. Se instala **por proyecto** (nunca global), clasifica cada solicitud sin gastar tokens, delega en subagentes con el modelo adecuado (Opus / Sonnet / Haiku configurables), protege el proyecto con un guardián de seguridad y registra el consumo.
 
 > Pides algo ("agrega exportación a CSV", "arregla este bug") y el agente trabaja solo: entiende el stack, elige la ruta, implementa, ejecuta las pruebas y te devuelve un resumen. Solo se detiene ante acciones destructivas o irreversibles.
 
 ## Instalación rápida
 
-Requisitos: Node.js >= 18 y Claude Code.
+Requisitos: Node.js >= 18, git y Claude Code. Desde la carpeta de tu proyecto, sin clonar este repositorio:
 
 ```bash
-git clone <tu-repo>/dev-agent-orchestrator.git
-cd dev-agent-orchestrator
-node bin/orchestrator.mjs install /ruta/a/tu-proyecto --session-model sonnet
+cd /ruta/a/tu-proyecto
+npx -y github:Marcelino2017/dev-agent-orchestrator install --session-model sonnet
 ```
-Windows: `.\install.ps1 C:\ruta\a\tu-proyecto`. Después abre Claude Code en el proyecto, acepta la confianza de la carpeta y pide una tarea.
+Después abre Claude Code en el proyecto, acepta la confianza de la carpeta y pide una tarea.
+
+Alternativa clonando (para contribuir o trabajar sin red): `git clone` y `node bin/orchestrator.mjs install /ruta/a/tu-proyecto` (Windows: `.\install.ps1 C:\ruta\a\tu-proyecto`).
+
+## Registro: más agentes y orquestadores
+
+La carpeta [`registry/`](registry) aloja paquetes que se instalan en cualquier proyecto encima del núcleo:
+
+```bash
+npx -y github:Marcelino2017/dev-agent-orchestrator list                     # qué hay disponible
+npx -y github:Marcelino2017/dev-agent-orchestrator add framework-migrator   # agente extra
+npx -y github:Marcelino2017/dev-agent-orchestrator add bugfix-orchestrator  # otro orquestador
+claude --agent bugfix-orchestrator
+```
+Para subir uno propio: `node bin/orchestrator.mjs new mi-agente --kind agent|orchestrator|skills`, `npm run validate` y un pull request. Guía: [docs/registry.md](docs/registry.md).
 
 `--session-model sonnet` (o `opusplan`) fija el modelo del hilo principal en el proyecto; sin él se usa el de tu sesión, que puede ser Opus y diluir el ahorro.
 
@@ -21,7 +34,7 @@ Windows: `.\install.ps1 C:\ruta\a\tu-proyecto`. Después abre Claude Code en el 
 
 - **9 subagentes** (`explorer`, `architect`, `developer`, `db-specialist`, `tester`, `reviewer`, `security-auditor`, `devops`, `doc-writer`) + `orchestrator` opcional (`claude --agent orchestrator`).
 - **Skills**: núcleo (`orchestrate`, `token-economy`, `clean-code-standards`, `orchestrator-status`) y las de tu stack detectado: Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Spring/Kotlin, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservicios y monorepos.
-- **Hooks**: perfil del proyecto al iniciar, clasificación por solicitud, guardián de seguridad/límites, registro de tokens.
+- **Hooks**: perfil del proyecto al iniciar, clasificación por solicitud, guardián de seguridad/límites, puerta de finalización (exige pruebas si se editó código) y registro de tokens.
 - **Un bloque en `CLAUDE.md`** con el flujo, la economía de tokens, los estándares y las prohibiciones (sin firmas ni referencias a IA en código, commits, PR ni documentación).
 - **Permisos**: ediciones sin fricción, pruebas/lint permitidos, push/despliegues con confirmación, secretos bloqueados.
 
@@ -47,6 +60,8 @@ orchestrator skills disable stack-vue
 orchestrator disable        # desactiva en este proyecto; enable para volver
 orchestrator update         # tras git pull del orquestador
 orchestrator uninstall      # limpio y reversible
+orchestrator list | info <p> | add <p> | remove <p>   # registro de paquetes
+orchestrator profile set ahorro|equilibrado|calidad   # perfil de coste
 ```
 Más ejemplos en [examples/usage.md](examples/usage.md).
 
@@ -61,6 +76,7 @@ Más ejemplos en [examples/usage.md](examples/usage.md).
 | Seguridad y autonomía | [docs/security.md](docs/security.md) |
 | Instalar, actualizar, desinstalar | [docs/installation.md](docs/installation.md) |
 | Configuración | [docs/configuration.md](docs/configuration.md) |
+| Registro: instalar y publicar agentes/orquestadores | [docs/registry.md](docs/registry.md) |
 | Crear agentes / skills | [docs/creating-agents.md](docs/creating-agents.md) · [docs/creating-skills.md](docs/creating-skills.md) |
 | Decisiones (ADR) | [docs/decisions/](docs/decisions/README.md) |
 | Roadmap | [docs/roadmap.md](docs/roadmap.md) |
@@ -76,6 +92,7 @@ Más ejemplos en [examples/usage.md](examples/usage.md).
 ## Desarrollo
 
 ```bash
-npm test      # node --test: clasificador, guardián, fusión de settings, instalador, hooks
+npm test          # node --test: clasificador, guardián, fusión de settings, instalador, hooks, registro
+npm run validate  # valida los paquetes de registry/
 ```
 Sin dependencias externas.

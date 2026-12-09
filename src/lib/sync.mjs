@@ -7,6 +7,8 @@ import { applyBlock, removeBlock, hasBlock } from './claudemd.mjs';
 import { detectProject } from '../../core/runtime/lib/detect.mjs';
 import { resolveModel, resolveEffort, EFFORTS } from '../../core/runtime/lib/models.mjs';
 import { deepMerge } from '../../core/runtime/lib/common.mjs';
+import { getPackage, coreNames } from './registry.mjs';
+import { applyProfile } from './profiles.mjs';
 
 export const REL = {
   orch: '.claude/orchestrator',
@@ -15,6 +17,7 @@ export const REL = {
   settings: '.claude/settings.json',
   manifest: '.claude/orchestrator/.install-manifest.json',
   config: '.claude/orchestrator/orchestrator.config.json',
+  routing: '.claude/orchestrator/routing.json',
   profile: '.claude/orchestrator/state/project-profile.json',
   claudeMd: 'CLAUDE.md'
 };
@@ -74,7 +77,82 @@ export function planFiles(cfg, profile, opts = {}) {
       plan.set(`${REL.skills}/${skill}/${toPosix(path.relative(dir, f))}`, { content: fs.readFileSync(f, 'utf8'), kind: 'skill' });
     }
   }
+  // paquetes del registro (agentes, orquestadores, packs de skills)
+  const disabledSkills = new Set((cfg.skills && cfg.skills.disabled) || []);
+  const triggers = {};
+  for (const name of installedPackages(cfg)) {
+    const pkg = getPackage(name);
+    if (!pkg) continue; // retirado del registro: sus archivos se eliminan como obsoletos
+    for (const a of pkg.agents) {
+      if (disabledAgents.has(a)) continue;
+      if (pkg.triggers[a]) triggers[a] = { keywords: pkg.triggers[a].keywords, role: pkg.triggers[a].role || 'implement', package: name };
+      plan.set(`${REL.agents}/${a}.md`, { content: renderAgent(fs.readFileSync(path.join(pkg.dir, 'agents', `${a}.md`), 'utf8'), a, cfg), kind: `package:${name}` });
+    }
+    for (const skill of pkg.skills) {
+      if (disabledSkills.has(skill)) continue;
+      const dir = path.join(pkg.dir, 'skills', skill);
+      for (const f of listFiles(dir)) {
+        plan.set(`${REL.skills}/${skill}/${toPosix(path.relative(dir, f))}`, { content: fs.readFileSync(f, 'utf8'), kind: `package:${name}` });
+      }
+    }
+  }
+  // disparadores de los paquetes: los lee el hook de clasificación (los del usuario van en cfg.triggers)
+  plan.set(REL.routing, { content: JSON.stringify({ triggers }, null, 2) + '\n', kind: 'runtime' });
   return plan;
+}
+
+export const installedPackages = (cfg) => ((cfg.packages && cfg.packages.installed) || []).slice();
+
+/**
+ * Añade o retira paquetes del registro en la configuración (mutándola).
+ * Registra el modelo/esfuerzo por defecto de sus agentes sin pisar valores del usuario.
+ */
+export function applyPackageChanges(cfg, { add = [], remove = [] } = {}) {
+  cfg.packages = cfg.packages || {};
+  cfg.models = cfg.models || {};
+  cfg.models.agents = cfg.models.agents || {};
+  cfg.effort = cfg.effort || {};
+  cfg.agents = cfg.agents || {};
+  const installed = new Set(installedPackages(cfg));
+  const main = new Set(cfg.agents.main || ['orchestrator']);
+  const changes = { added: [], removed: [] };
+
+  for (const name of remove) {
+    if (!installed.has(name)) throw new Error(`El paquete "${name}" no está instalado en este proyecto.`);
+    const pkg = getPackage(name);
+    installed.delete(name);
+    for (const a of (pkg && pkg.agents) || []) {
+      delete cfg.models.agents[a];
+      delete cfg.effort[a];
+      main.delete(a);
+    }
+    changes.removed.push(name);
+  }
+
+  const core = coreNames();
+  for (const name of add) {
+    const pkg = getPackage(name);
+    if (!pkg) throw new Error(`Paquete desconocido: "${name}". Consulta los disponibles con "orchestrator list".`);
+    if (installed.has(name)) continue;
+    for (const a of pkg.agents) {
+      if (core.agents.includes(a)) throw new Error(`El agente "${a}" de ${name} choca con un agente del núcleo.`);
+      for (const other of installed) {
+        const o = getPackage(other);
+        if (o && o.agents.includes(a)) throw new Error(`El agente "${a}" de ${name} ya lo instala el paquete ${other}.`);
+      }
+    }
+    installed.add(name);
+    for (const a of pkg.agents) {
+      if (cfg.models.agents[a] === undefined) cfg.models.agents[a] = pkg.models[a] || 'balanced';
+      if (pkg.effort[a] && cfg.effort[a] === undefined) cfg.effort[a] = pkg.effort[a];
+    }
+    if (pkg.kind === 'orchestrator' && pkg.main) main.add(pkg.main);
+    changes.added.push(name);
+  }
+
+  cfg.packages.installed = [...installed].sort();
+  cfg.agents.main = [...main];
+  return changes;
 }
 
 function backup(file) {
@@ -107,6 +185,18 @@ export function sync(targetDir, opts = {}) {
   const cfgFile = abs(target, REL.config);
   const existingCfg = readJson(cfgFile, null);
   const cfg = existingCfg ? deepMerge(defaults, existingCfg) : defaults;
+  if (opts.addPackages || opts.removePackages) {
+    const ch = applyPackageChanges(cfg, { add: opts.addPackages || [], remove: opts.removePackages || [] });
+    report.packagesAdded = ch.added;
+    report.packagesRemoved = ch.removed;
+  }
+  if (opts.profile) {
+    applyProfile(cfg, opts.profile, defaults);
+    report.profile = opts.profile;
+  }
+  for (const name of installedPackages(cfg)) {
+    if (!getPackage(name)) report.notes.push(`El paquete "${name}" ya no existe en el registro: sus archivos se retiran. Quítalo con "orchestrator remove ${name}".`);
+  }
   if (!existingCfg) {
     W(cfgFile, JSON.stringify(cfg, null, 2) + '\n');
     report.created.push(REL.config);

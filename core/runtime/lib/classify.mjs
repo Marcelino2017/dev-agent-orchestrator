@@ -23,9 +23,64 @@ const TRIVIAL =
   /\b(typo|errata|texto|label|etiqueta|color|nombre de (la )?variable|renombra\w*|comentario|import|console\.log|log|espacios?|formato|format|indent\w*|rename|comment|traduce\w*|copy)\b/;
 const PATHLIKE = /(`[^`]+`|[\w.-]+\/[\w./-]+|\b[\w-]+\.(php|js|ts|tsx|jsx|vue|py|rb|kt|java|rs|go|css|scss|json|ya?ml|md|sql)\b|\b[A-Z][a-z0-9]+[A-Z]\w+)/;
 
+// Disparadores de agentes especializados (paquetes del registro o cfg.triggers).
+// Palabras clave simples, sin regex del usuario: minúsculas, sin acentos, "*" = resto de la palabra.
+export const TRIGGER_ROLES = ['implement', 'before', 'after'];
+const KEYWORD_OK = /^[a-z0-9][a-z0-9 ./+*-]*$/;
+
+export function isValidKeyword(k) {
+  if (typeof k !== 'string') return false;
+  const s = strip(k.trim());
+  return s.length >= 2 && s.length <= 60 && KEYWORD_OK.test(s);
+}
+
+export function keywordRegex(k) {
+  const s = strip(k.trim()).replace(/\s+/g, ' ');
+  const body = s
+    .replace(/[.+/-]/g, (c) => `\\${c}`)
+    .replace(/\*/g, '\\w*')
+    .replace(/ /g, '\\s+');
+  return new RegExp(`(?<![a-z0-9])${body}(?![a-z0-9])`);
+}
+
+/** Agentes cuyos disparadores aparecen en el texto (ya normalizado con strip). */
+export function matchTriggers(text, triggers = {}, disabled = new Set()) {
+  const out = [];
+  for (const [agent, t] of Object.entries(triggers || {})) {
+    if (disabled.has(agent) || !t || !Array.isArray(t.keywords)) continue;
+    const keyword = t.keywords.find((k) => isValidKeyword(k) && keywordRegex(k).test(text));
+    if (keyword) out.push({ agent, role: TRIGGER_ROLES.includes(t.role) ? t.role : 'implement', keyword });
+  }
+  return out;
+}
+
+function applyTriggers(route, matches) {
+  const r = route.slice();
+  const implement = matches.filter((m) => m.role === 'implement').map((m) => m.agent);
+  const before = matches.filter((m) => m.role === 'before').map((m) => m.agent);
+  const after = matches.filter((m) => m.role === 'after').map((m) => m.agent);
+  if (implement.length) {
+    const i = r.indexOf('developer');
+    if (i >= 0) r.splice(i, 1, ...implement);
+    else {
+      const t = r.indexOf('tester');
+      r.splice(t >= 0 ? t : r.length, 0, ...implement);
+    }
+  }
+  if (before.length) {
+    const first = r.findIndex((a) => a === 'developer' || implement.includes(a));
+    r.splice(first >= 0 ? first : r.length, 0, ...before);
+  }
+  if (after.length) {
+    const t = r.indexOf('tester');
+    r.splice(t >= 0 ? t + 1 : r.length, 0, ...after);
+  }
+  return [...new Set(r)];
+}
+
 /**
  * @param {string} prompt
- * @param {{disabledAgents?: string[], hasTestCommand?: boolean}} [opts]
+ * @param {{disabledAgents?: string[], hasTestCommand?: boolean, planStandard?: boolean, triggers?: Record<string, {keywords: string[], role?: string}>}} [opts]
  */
 export function classify(prompt, opts = {}) {
   const raw = (prompt || '').trim();
@@ -33,7 +88,7 @@ export function classify(prompt, opts = {}) {
   const disabled = new Set(opts.disabledAgents || []);
   const words = raw ? raw.split(/\s+/).length : 0;
 
-  const out = { tier: 'chat', flags: [], route: [], reason: '' };
+  const out = { tier: 'chat', flags: [], route: [], matched: [], reason: '' };
 
   if (!raw || raw.startsWith('/')) {
     out.reason = raw ? 'comando' : 'vacío';
@@ -47,7 +102,9 @@ export function classify(prompt, opts = {}) {
     .map(([k]) => k);
   out.flags = flags;
 
-  if (!hasAction && (QUESTION.test(text) || raw.endsWith('?') || !DEV_NOUN.test(text))) {
+  const matches = matchTriggers(text, opts.triggers, disabled);
+  const isQuestion = QUESTION.test(text) || raw.endsWith('?');
+  if (!hasAction && (isQuestion || (!matches.length && !DEV_NOUN.test(text)))) {
     out.reason = 'consulta sin cambios';
     return out;
   }
@@ -67,11 +124,20 @@ export function classify(prompt, opts = {}) {
     out.reason = 'implementación o corrección normal';
   }
 
-  out.route = buildRoute(out.tier, flags, hasPath, disabled, !!opts.hasTestCommand);
+  if (matches.length && out.tier === 'trivial') {
+    out.tier = 'standard';
+    out.reason = 'agente especializado por disparador';
+  }
+
+  out.route = buildRoute(out.tier, flags, hasPath, disabled, !!opts.hasTestCommand, !!opts.planStandard);
+  if (matches.length) {
+    out.route = applyTriggers(out.route, matches);
+    out.matched = matches;
+  }
   return out;
 }
 
-function buildRoute(tier, flags, hasPath, disabled, hasTestCommand) {
+function buildRoute(tier, flags, hasPath, disabled, hasTestCommand, planStandard = false) {
   if (tier === 'trivial') return [];
   const r = [];
   const add = (a) => {
@@ -80,7 +146,10 @@ function buildRoute(tier, flags, hasPath, disabled, hasTestCommand) {
   if (tier === 'complex') {
     if (!hasPath) add('explorer');
     add('architect');
-  } else if (!hasPath) add('explorer');
+  } else {
+    if (!hasPath) add('explorer');
+    if (planStandard) add('architect'); // perfil "calidad": el diseño también en tareas normales
+  }
 
   if (flags.includes('db')) add('db-specialist');
   if (flags.includes('devops')) add('devops');

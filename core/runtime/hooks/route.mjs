@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // UserPromptSubmit: clasifica la solicitud con reglas locales (0 tokens de modelo) e inyecta
 // una línea breve con la ruta sugerida. Las consultas y charlas no reciben ninguna inyección.
+import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { readStdinJson, projectDir, loadConfig, isEnabled, orchDir, stateDir, addContext, writeJsonSafe, run } from '../lib/common.mjs';
@@ -19,9 +20,18 @@ run(() => {
 
   const prompt = input.prompt ?? input.user_prompt ?? '';
   const profile = getProfile(proj, path.join(orchDir(proj), 'state', 'project-profile.json'));
+  // disparadores: los de los paquetes (routing.json, gestionado) y los del usuario (cfg.triggers, ganan)
+  let routing = {};
+  try {
+    routing = JSON.parse(fs.readFileSync(path.join(orchDir(proj), 'routing.json'), 'utf8')).triggers || {};
+  } catch {
+    /* sin paquetes */
+  }
   const result = classify(prompt, {
     disabledAgents: (cfg.agents && cfg.agents.disabled) || [],
-    hasTestCommand: !!(profile.commands && profile.commands.test)
+    hasTestCommand: !!(profile.commands && profile.commands.test),
+    planStandard: !!(cfg.routing && cfg.routing.planStandard),
+    triggers: { ...routing, ...(cfg.triggers || {}) }
   });
 
   if (result.tier === 'chat') return; // sin coste adicional
@@ -30,6 +40,7 @@ run(() => {
   const autonomy = (cfg.autonomy && cfg.autonomy.level) || 'full';
   const parts = [`[orquestador] Clasificación: ${result.tier}. Ruta sugerida: ${describeRoute(result)}.`];
   if (result.flags.length) parts.push(`Especialidades implicadas: ${result.flags.join(', ')}.`);
+  if (result.matched.length) parts.push(`Agentes especializados para esta solicitud (delegar en ellos): ${result.matched.map((m) => `${m.agent} (por "${m.keyword}")`).join(', ')}.`);
   if (result.tier !== 'trivial') {
     parts.push(
       autonomy === 'full'

@@ -1,6 +1,10 @@
 {
   "version": 1,
   "enabled": true,
+  "profile": "equilibrado",
+  "routing": {
+    "planStandard": false
+  },
   "autonomy": {
     "level": "full"
   },
@@ -34,11 +38,20 @@
     "contextInjectionMaxChars": 900
   },
   "agents": {
-    "disabled": []
+    "disabled": [],
+    "main": ["orchestrator"]
+  },
+  "packages": {
+    "installed": []
   },
   "skills": {
     "disabled": [],
     "extra": []
+  },
+  "triggers": {},
+  "completion": {
+    "requireTests": true,
+    "maxBlocksPerTurn": 1
   },
   "guard": {
     "allowOutsideProject": false,

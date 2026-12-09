@@ -1,13 +1,31 @@
 {
   "name": "dev-agent-orchestrator",
-  "version": "0.1.0",
-  "description": "Orquestador autónomo de agentes de IA para Claude Code: instalación por proyecto, selección de modelos por complejidad y ahorro de tokens.",
+  "version": "0.2.0",
+  "description": "Orquestador autónomo de agentes de IA para Claude Code y registro de agentes/orquestadores instalables por proyecto.",
   "type": "module",
   "private": true,
-  "bin": { "orchestrator": "bin/orchestrator.mjs" },
-  "engines": { "node": ">=18" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Marcelino2017/dev-agent-orchestrator.git"
+  },
+  "bin": {
+    "orchestrator": "bin/orchestrator.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "core/",
+    "registry/",
+    "install.sh",
+    "install.ps1",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node --test",
-    "doctor": "node bin/orchestrator.mjs doctor"
+    "doctor": "node bin/orchestrator.mjs doctor",
+    "validate": "node bin/orchestrator.mjs validate"
   }
 }

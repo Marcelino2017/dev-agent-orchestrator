@@ -1,0 +1,32 @@
+{
+  "name": "framework-migrator",
+  "kind": "agent",
+  "version": "0.2.0",
+  "description": "Migra versiones de frameworks y librerías por pasos pequeños y verificables (Laravel, Vue, React, Django, Spring, Node...).",
+  "author": "dev-agent-orchestrator",
+  "models": {
+    "framework-migrator": "balanced"
+  },
+  "effort": {
+    "framework-migrator": "high"
+  },
+  "triggers": {
+    "framework-migrator": {
+      "role": "implement",
+      "keywords": [
+        "upgrade",
+        "a la version",
+        "nueva version de",
+        "version mayor",
+        "subir de version",
+        "sube* de version",
+        "actualiza* de version",
+        "migra* de version",
+        "vue 2 a vue 3",
+        "angularjs a angular",
+        "python 2 a python 3",
+        "javascript a typescript"
+      ]
+    }
+  }
+}

@@ -20,6 +20,16 @@ Autonomía significa **menos interrupciones, no menos controles**. Tres capas:
 | Superar límites de consumo | `maxSessionTokens` deniega nuevas delegaciones |
 | Escribir en la configuración del propio orquestador | ask |
 
+## Puerta de finalización con pruebas
+
+El guardián (`PreToolUse`, activo también dentro de subagentes) anota qué archivos de código se editan y cuándo se ejecuta un comando de pruebas. Al terminar el turno, el hook `Stop` (`gate.mjs`) comprueba si hubo ediciones sin pruebas posteriores y, en ese caso, pide a Claude ejecutarlas antes de resumir.
+
+- Solo cuenta código: no `.md`, `.json`, `.yml`, `.claude/`, `node_modules`, `vendor`, etc.
+- Reconoce el comando de pruebas del proyecto detectado y los habituales (`npm test`, `pytest`, `php artisan test`, `cargo test`, `go test`…).
+- Bloquea **una vez por turno** (`completion.maxBlocksPerTurn`) y nunca cuando Claude ya continúa por un `Stop` previo: no hay bucles.
+- Exige *ejecutar* las pruebas, no que pasen; si fallan, el flujo normal ordena corregir. Sin comando de pruebas detectado, no actúa.
+- Desactivar: `"completion": { "requireTests": false }` en `orchestrator.config.json`.
+
 ## Limitaciones honestas
 
 - El guardián analiza texto de comandos: es una red de seguridad, no un sandbox. Un comando ofuscado puede escapar; para aislamiento real usa el sandbox de Claude Code o contenedores.

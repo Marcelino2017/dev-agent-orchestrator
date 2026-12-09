@@ -1,0 +1,72 @@
+{
+  "ahorro": {
+    "description": "Mínimo coste: opus no se usa; el diseño lo hace sonnet con esfuerzo medio, menos subagentes y una sola ronda de revisión.",
+    "sessionModel": "sonnet",
+    "models": {
+      "tiers": {
+        "economy": "haiku",
+        "balanced": "sonnet",
+        "premium": "sonnet"
+      },
+      "agents": {}
+    },
+    "effort": {
+      "architect": "medium"
+    },
+    "limits": {
+      "maxSubagentsPerTurn": 4,
+      "maxReviewRounds": 1
+    },
+    "routing": {
+      "planStandard": false
+    }
+  },
+  "equilibrado": {
+    "description": "Por defecto: haiku explora y documenta, sonnet implementa y valida, opus solo diseña tareas complejas.",
+    "sessionModel": "sonnet",
+    "models": {
+      "tiers": {
+        "economy": "haiku",
+        "balanced": "sonnet",
+        "premium": "opus"
+      },
+      "agents": {}
+    },
+    "effort": {
+      "architect": "high"
+    },
+    "limits": {
+      "maxSubagentsPerTurn": 6,
+      "maxReviewRounds": 2
+    },
+    "routing": {
+      "planStandard": false
+    }
+  },
+  "calidad": {
+    "description": "Máxima calidad: opus planifica también las tareas normales y revisa; sonnet explora e implementa.",
+    "sessionModel": "opusplan",
+    "models": {
+      "tiers": {
+        "economy": "sonnet",
+        "balanced": "sonnet",
+        "premium": "opus"
+      },
+      "agents": {
+        "reviewer": "premium",
+        "security-auditor": "premium"
+      }
+    },
+    "effort": {
+      "architect": "xhigh",
+      "developer": "high"
+    },
+    "limits": {
+      "maxSubagentsPerTurn": 8,
+      "maxReviewRounds": 3
+    },
+    "routing": {
+      "planStandard": true
+    }
+  }
+}

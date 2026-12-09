@@ -26,6 +26,7 @@ Hilo principal (modelo de la sesión) — sigue el bloque de CLAUDE.md
         │
         ├─ [hook PreToolUse] guard.mjs: seguridad (secretos, destructivos, fuera del proyecto)
         │                    y límites (subagentes por turno, bucles, presupuesto)
+        ├─ [hook Stop] gate.mjs: exige pruebas si se editó código (1 vez por turno)
         └─ [hooks Stop/SubagentStop] ledger.mjs: tokens por modelo/agente/tarea
 ```
 

@@ -1,13 +1,16 @@
 # Roadmap
 
-## v0.1 (actual, MVP)
+## v0.2 (actual)
+Puerta de finalización con pruebas (hook `Stop`) y perfiles de coste (`ahorro`, `equilibrado`, `calidad`). Registro de paquetes en `registry/` (agentes, orquestadores, packs de skills) con `list/info/add/remove/new/validate`; instalación sin clonar con `npx github:`; CI con validación del registro (ADR-0010).
+
+## v0.1 (MVP)
 Instalación por proyecto idempotente; 9 agentes + `orchestrator`; 18 skills; clasificador local; guardián; registro de consumo; caché de análisis; pruebas automatizadas.
 
 ## Próximo
-- Empaquetado como **plugin** de Claude Code (manifiesto + marketplace local) para instalar con `/plugin` además del instalador. Comparar con instalación directa (ADR-0001).
+- Generar un **marketplace de plugins** de Claude Code desde `registry/` para instalar también con `/plugin` (ADR-0001, ADR-0010).
+- Registros externos (otros repositorios git como fuente de paquetes).
 - Validación en sesión real con `claude -p` y `--debug` (prueba de humo automática de hooks).
 - Clasificación afinada con los datos del propio registro de consumo (qué rutas resultaron caras o innecesarias).
-- Puerta de finalización opcional (hook `Stop`) que exija ejecutar pruebas si se modificó código.
 - Línea de estado (status line) con modelo, tokens y presupuesto restante.
 - Exportación OpenTelemetry del registro de consumo.
 
@@ -16,4 +19,3 @@ Instalación por proyecto idempotente; 9 agentes + `orchestrator`; 18 skills; cl
 - Agente de migraciones de framework y agente de observabilidad.
 - Servidor MCP local de solo lectura con el perfil/caché del proyecto, si el volumen lo justifica.
 - Plantillas de configuración por tipo de proyecto (API, SPA, monorepo).
-- Perfiles de coste (`ahorro`, `equilibrado`, `calidad`) que ajusten modelos y esfuerzo de una vez.

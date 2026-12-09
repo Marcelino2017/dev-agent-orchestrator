@@ -1,5 +1,7 @@
 # Guía: crear un nuevo agente
 
+> ¿Quieres que otros proyectos lo instalen sin tocar el núcleo? Publícalo como paquete del registro: [registry.md](registry.md). Esta guía cubre los agentes del núcleo (`core/agents/`); las reglas de diseño valen para ambos.
+
 Un agente es un archivo Markdown con frontmatter en `core/agents/<nombre>.md` (plantilla) que se instala en `.claude/agents/`.
 
 ## Pasos

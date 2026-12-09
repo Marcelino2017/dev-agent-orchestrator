@@ -1,6 +1,10 @@
 import path from 'node:path';
 import { VERSION } from './lib/util.mjs';
-import { sync, uninstall, setEnabled, editConfig, allSkillNames, loadDefaults } from './lib/sync.mjs';
+import { sync, uninstall, setEnabled, editConfig, allSkillNames, loadDefaults, installedPackages, REL } from './lib/sync.mjs';
+import { listPackages, getPackage, validateRegistry, scaffoldPackage } from './lib/registry.mjs';
+import { loadProfiles } from './lib/profiles.mjs';
+import fs from 'node:fs';
+import { readJson, REPO_ROOT } from './lib/util.mjs';
 import { detectProject } from '../core/runtime/lib/detect.mjs';
 import { looksLikeModel } from '../core/runtime/lib/models.mjs';
 import { doctor } from './doctor.mjs';
@@ -9,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 const HELP = `dev-agent-orchestrator ${VERSION}
 
 Uso: orchestrator <comando> [opciones]
+Sin clonar: npx -y github:Marcelino2017/dev-agent-orchestrator <comando> [opciones]
 
 Comandos
   install [dir]            Instala (o completa) el orquestador en el proyecto. Idempotente.
@@ -21,6 +26,18 @@ Comandos
   models list|set <agente|nivel> <modelo>   Ver o cambiar modelos por configuración.
   skills list|enable|disable <skill>        Gestionar skills individuales.
 
+Registro de agentes y orquestadores
+  list                     Paquetes disponibles (marca los instalados en el proyecto).
+  info <paquete>           Detalle de un paquete: tipo, agentes, skills, modelos.
+  add <paquete...>         Instala paquetes en el proyecto (instala el núcleo si falta).
+  remove <paquete...>      Retira paquetes del proyecto.
+  new <nombre> --kind agent|orchestrator|skills   Crea un paquete nuevo en registry/ (para contribuir).
+  validate                 Valida el registro (nombres, manifiestos, choques).
+
+Perfiles de coste
+  profile                  Muestra el perfil activo y los disponibles.
+  profile set <perfil>     ahorro | equilibrado | calidad: ajusta modelos, esfuerzo y límites.
+
 Opciones
   -t, --target <dir>   Proyecto destino (por defecto, el directorio actual)
   --dry-run            Muestra qué haría sin escribir nada
@@ -29,6 +46,9 @@ Opciones
   --shell-hooks        Hooks en forma shell (Claude Code antiguo sin soporte de "args")
   --no-autonomy        No fija permissions.defaultMode=acceptEdits
   --session-model <m>  Fija "model" en .claude/settings.json (p. ej. sonnet u opusplan)
+  --with <a,b>         (install) Instala además estos paquetes del registro
+  --profile <perfil>   (install) Aplica un perfil de coste: ahorro | equilibrado | calidad
+  --kind <tipo>        (new) agent | orchestrator | skills
   --keep-config        (uninstall) conserva orchestrator.config.json
   --allow-self         Permite instalar dentro del repo del orquestador (solo pruebas)
   --json               Salida JSON donde aplique
@@ -37,7 +57,7 @@ Opciones
 function parse(argv) {
   const flags = {};
   const pos = [];
-  const valued = new Set(['-t', '--target', '--session-model']);
+  const valued = new Set(['-t', '--target', '--session-model', '--with', '--kind', '--profile']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (valued.has(a)) flags[a.replace(/^-+/, '')] = argv[++i];
@@ -55,6 +75,9 @@ const section = (title, items) => {
 function printSync(r, dry) {
   console.log(`${dry ? '[simulación] ' : ''}${r.mode === 'install' ? 'Instalación' : 'Actualización'} en ${r.target}`);
   console.log(`Stack detectado: ${r.profile.stacks.join(', ') || '(ninguno)'}`);
+  if (r.profile) console.log(`Perfil de coste: ${r.profile}`);
+  section('Paquetes añadidos', r.packagesAdded);
+  section('Paquetes retirados', r.packagesRemoved);
   section('Creado', r.created);
   section('Actualizado', r.updated);
   section('Reemplazado', r.overwritten);
@@ -70,14 +93,83 @@ export async function main(argv) {
   const { flags, pos } = parse(argv);
   const [cmd, ...rest] = pos;
   if (!cmd || flags.help || cmd === 'help') return console.log(HELP);
-  const subcommands = new Set(['models', 'skills']);
+  const subcommands = new Set(['models', 'skills', 'list', 'info', 'add', 'remove', 'new', 'validate', 'profile']);
   const targetArg = flags.target || flags.t || (!subcommands.has(cmd) && rest[0]) || process.cwd();
   const target = path.resolve(targetArg);
   const common = { force: !!flags.force, dry: !!flags['dry-run'], allSkills: !!flags['all-skills'], shellHooks: !!flags['shell-hooks'], noAutonomy: !!flags['no-autonomy'], sessionModel: flags['session-model'], allowSelf: !!flags['allow-self'] };
 
+  const profileOpt = typeof flags.profile === 'string' ? { profile: flags.profile } : {};
+  const withPkgs = typeof flags.with === 'string' ? flags.with.split(',').map((s) => s.trim()).filter(Boolean) : [];
+
   switch (cmd) {
     case 'install':
-      return printSync(sync(target, common), common.dry);
+      return printSync(sync(target, { ...common, ...profileOpt, ...(withPkgs.length ? { addPackages: withPkgs } : {}) }), common.dry);
+    case 'profile': {
+      const [sub, name] = rest;
+      const tgt = path.resolve(flags.target || flags.t || process.cwd());
+      const profiles = loadProfiles();
+      if (!sub || sub === 'list') {
+        const cfg = readJson(path.join(tgt, ...REL.config.split('/')), null);
+        const current = cfg ? cfg.profile || 'equilibrado' : null;
+        console.log(`Perfil activo: ${current || '(no instalado)'}\n`);
+        for (const [n, p] of Object.entries(profiles)) console.log(`${n === current ? '*' : ' '} ${n.padEnd(12)} ${p.description}`);
+        return console.log('\nCambiar: orchestrator profile set <perfil>');
+      }
+      if (sub !== 'set' || !name) throw new Error('uso: profile set <ahorro|equilibrado|calidad>');
+      const r = sync(tgt, { ...common, profile: name, requireInstalled: true });
+      const p = profiles[name];
+      console.log(`${common.dry ? '[simulación] ' : ''}Perfil "${name}" aplicado en ${r.target}.\n${p.description}`);
+      return console.log(`Modelo de sesión recomendado: ${p.sessionModel} (fíjalo con: orchestrator profile set ${name} --session-model ${p.sessionModel})`);
+    }
+    case 'add':
+    case 'remove': {
+      if (!rest.length) throw new Error(`uso: ${cmd} <paquete...> [-t <dir>]`);
+      const key = cmd === 'add' ? 'addPackages' : 'removePackages';
+      const installed = !!readJson(path.join(target, ...REL.manifest.split('/')), null);
+      if (cmd === 'remove' && !installed) throw new Error('El orquestador no está instalado en este proyecto.');
+      printSync(sync(target, { ...common, [key]: rest }), common.dry);
+      if (cmd === 'add' && !common.dry) {
+        for (const n of rest) {
+          const p = getPackage(n);
+          if (p && p.kind === 'orchestrator') console.log(`\nOrquestador "${n}": ábrelo con  claude --agent ${p.main}`);
+        }
+      }
+      return;
+    }
+    case 'list': {
+      const cfg = readJson(path.join(target, ...REL.config.split('/')), null);
+      const mine = new Set(cfg ? installedPackages(cfg) : []);
+      const pkgs = listPackages();
+      if (flags.json) return console.log(JSON.stringify(pkgs.map(({ dir, manifest, ...p }) => ({ ...p, installed: mine.has(p.name) })), null, 2));
+      console.log(`Núcleo: dev-agent-orchestrator ${VERSION} (${cfg ? 'instalado' : 'no instalado'} en ${target})\n`);
+      if (!pkgs.length) return console.log('El registro está vacío. Crea un paquete con: orchestrator new <nombre> --kind agent');
+      const w = Math.max(...pkgs.map((p) => p.name.length));
+      for (const p of pkgs) console.log(`${mine.has(p.name) ? '*' : ' '} ${p.name.padEnd(w)}  ${p.kind.padEnd(12)} ${p.version.padEnd(8)} ${p.description}`);
+      return console.log('\n* = instalado en este proyecto.  Instalar: orchestrator add <paquete>');
+    }
+    case 'info': {
+      const p = getPackage(rest[0]);
+      if (!p) throw new Error(`Paquete desconocido: "${rest[0] || ''}". Usa "orchestrator list".`);
+      console.log(`${p.name} ${p.version} (${p.kind})${p.author ? ` — ${p.author}` : ''}\n${p.description}`);
+      if (p.agents.length) console.log(`Agentes: ${p.agents.map((a) => `${a}(${p.models[a] || 'balanced'})`).join(', ')}`);
+      if (p.skills.length) console.log(`Skills: ${p.skills.join(', ')}`);
+      if (p.kind === 'orchestrator') console.log(`Uso: claude --agent ${p.main}`);
+      return;
+    }
+    case 'new': {
+      if (!fs.existsSync(path.join(REPO_ROOT, '.git'))) throw new Error('"new" crea el paquete dentro del repositorio: clónalo (git clone) y ejecútalo desde ahí, no con npx.');
+      const r = scaffoldPackage(rest[0], flags.kind || 'agent');
+      section('Creado', r.created);
+      return console.log('\nEdita los archivos, ejecuta "orchestrator validate" y "npm test", y abre un PR.');
+    }
+    case 'validate': {
+      const r = validateRegistry();
+      r.warnings.forEach((m) => console.log(`[AVISO] ${m}`));
+      r.errors.forEach((m) => console.log(`[FALLO] ${m}`));
+      console.log(`${r.packages.length} paquete(s), ${r.errors.length} error(es), ${r.warnings.length} aviso(s).`);
+      process.exitCode = r.errors.length ? 1 : 0;
+      return;
+    }
     case 'update':
       return printSync(sync(target, { ...common, requireInstalled: true }), common.dry);
     case 'uninstall': {

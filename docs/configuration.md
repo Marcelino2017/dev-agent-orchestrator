@@ -21,3 +21,22 @@ Archivo: `.claude/orchestrator/orchestrator.config.json` (tuyo; `update` nunca p
 | `ledger.enabled` | `true` | Registro de consumo |
 
 Tras editar a mano modelos, agentes o skills: `orchestrator update`.
+
+## `profile`, `routing` y `completion`
+
+- `profile`: perfil de coste activo (`ahorro`, `equilibrado`, `calidad`); se cambia con `orchestrator profile set` (ver [model-strategy.md](model-strategy.md#perfiles-de-coste)).
+- `routing.planStandard`: si es `true`, `architect` participa también en tareas `standard` (lo activa el perfil `calidad`).
+- `completion.requireTests` (por defecto `true`) y `completion.maxBlocksPerTurn` (por defecto `1`): puerta de finalización con pruebas ([security.md](security.md#puerta-de-finalización-con-pruebas)).
+
+## `triggers`: disparadores de agentes
+
+Palabras clave que hacen que el clasificador ponga un agente en la ruta. Los paquetes del registro traen los suyos (se guardan en `.claude/orchestrator/routing.json`, gestionado por el instalador); lo que pongas aquí **gana** por agente:
+
+```json
+"triggers": {
+  "framework-migrator": { "keywords": ["upgrade", "pasar a laravel 11"], "role": "implement" },
+  "doc-writer": { "keywords": ["changelog"], "role": "after" },
+  "otro-agente": { "keywords": [] }
+}
+```
+`keywords: []` desactiva los disparadores de ese agente. Roles: `implement` (sustituye a `developer`), `before`, `after`. Detalle en [registry.md](registry.md#disparadores-que-el-agente-se-use-solo).

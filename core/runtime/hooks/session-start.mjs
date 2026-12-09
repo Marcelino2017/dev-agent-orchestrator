@@ -14,8 +14,9 @@ run(() => {
 
   const profile = getProfile(proj, path.join(orchDir(proj), 'state', 'project-profile.json'));
   const disabled = new Set((cfg.agents && cfg.agents.disabled) || []);
+  const main = new Set((cfg.agents && cfg.agents.main) || ['orchestrator']);
   const agents = Object.keys((cfg.models && cfg.models.agents) || {})
-    .filter((a) => a !== 'orchestrator' && !disabled.has(a))
+    .filter((a) => !main.has(a) && !disabled.has(a))
     .map((a) => `${a}(${resolveModel(cfg, a)})`)
     .join(', ');
   const cmds = Object.entries(profile.commands || {})

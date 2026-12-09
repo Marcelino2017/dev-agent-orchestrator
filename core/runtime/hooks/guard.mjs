@@ -8,6 +8,8 @@ import crypto from 'node:crypto';
 import { readStdinJson, projectDir, loadConfig, isEnabled, stateDir, readJsonSafe, decide, run } from '../lib/common.mjs';
 import { evaluateBash, evaluatePath } from '../lib/guard-rules.mjs';
 import { sessionTotal } from '../lib/ledger.mjs';
+import { noteTool } from '../lib/completion.mjs';
+import { getProfile } from '../lib/detect.mjs';
 
 const SPAWN_TOOLS = new Set(['Agent', 'Task']);
 const FILE_TOOLS = new Set(['Read', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -81,4 +83,12 @@ run(() => {
     verdict = evaluatePath(tool, ti.file_path || ti.notebook_path || ti.path, ctx);
   }
   if (verdict.decision) decide(verdict.decision, verdict.reason);
+  // anota ediciones y pruebas del turno para la puerta de finalización (gate.mjs)
+  if (verdict.decision !== 'deny' && (cfg.completion || {}).requireTests !== false && (tool === 'Bash' || (FILE_TOOLS.has(tool) && tool !== 'Read'))) {
+    const turn = readJsonSafe(path.join(stateDir(proj), 'turn.json'), {});
+    if (turn.turnId) {
+      const profile = getProfile(proj, path.join(stateDir(proj), 'project-profile.json'));
+      noteTool(proj, turn.turnId, tool, ti, profile.commands && profile.commands.test);
+    }
+  }
 });

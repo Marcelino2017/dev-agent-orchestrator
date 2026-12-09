@@ -53,3 +53,28 @@ test('tester se añade cuando hay comando de pruebas', () => {
   const r = classify('arregla el bug del cálculo de impuestos en `TaxService`', { hasTestCommand: true });
   assert.ok(r.route.includes('tester'));
 });
+
+test('disparadores: insertan agentes especializados según su rol', () => {
+  const triggers = {
+    'framework-migrator': { keywords: ['a la version', 'vue 2 a vue 3', 'migra* de version'], role: 'implement' },
+    'perf-profiler': { keywords: ['perfila*'], role: 'before' },
+    a11y: { keywords: ['accesibilidad'], role: 'after' }
+  };
+  let r = classify('actualiza el proyecto a la versión 11 de Laravel', { triggers, hasTestCommand: true });
+  assert.equal(r.tier, 'standard');
+  assert.ok(r.route.includes('framework-migrator') && !r.route.includes('developer'), r.route.join());
+  assert.equal(r.matched[0].keyword, 'a la version');
+
+  // sin verbo de acción, el disparador basta para tratarlo como tarea
+  r = classify('pasa el frontend de Vue 2 a Vue 3', { triggers });
+  assert.ok(r.route.includes('framework-migrator'));
+
+  r = classify('perfila y optimiza el endpoint de pedidos y revisa la accesibilidad del formulario', { triggers, hasTestCommand: true });
+  assert.ok(r.route.indexOf('perf-profiler') < r.route.indexOf('developer'));
+  assert.ok(r.route.indexOf('a11y') > r.route.indexOf('tester'));
+
+  // preguntas, palabras parciales y agentes desactivados no disparan
+  assert.equal(classify('¿vale la pena subir a la versión 11?', { triggers }).tier, 'chat');
+  assert.deepEqual(classify('agrega una migración a la tabla users', { triggers }).matched, []);
+  assert.deepEqual(classify('migra de version el proyecto', { triggers, disabledAgents: ['framework-migrator'] }).matched, []);
+});

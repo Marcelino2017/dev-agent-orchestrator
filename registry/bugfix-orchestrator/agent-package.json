@@ -1,0 +1,9 @@
+{
+  "name": "bugfix-orchestrator",
+  "kind": "orchestrator",
+  "version": "0.1.0",
+  "description": "Orquestador centrado en errores: reproduce, localiza la causa raíz, corrige con prueba de regresión y valida.",
+  "author": "dev-agent-orchestrator",
+  "main": "bugfix-orchestrator",
+  "models": { "bugfix-orchestrator": "balanced" }
+}

@@ -5,6 +5,7 @@ import { REL } from './lib/sync.mjs';
 import { HOOK_MARKER } from './lib/settings.mjs';
 import { hasBlock } from './lib/claudemd.mjs';
 import { looksLikeModel, resolveModel } from '../core/runtime/lib/models.mjs';
+import { getPackage } from './lib/registry.mjs';
 
 /** Diagnóstico del proyecto: devuelve [{level:'ok'|'warn'|'fail', msg}] */
 export function doctor(targetDir, opts = {}) {
@@ -58,6 +59,10 @@ export function doctor(targetDir, opts = {}) {
       if (!looksLikeModel(m)) add('warn', `Modelo no reconocido para ${a}: "${m}" (usa sonnet/opus/haiku/fable/inherit o un ID completo)`);
     }
   }
+  const pkgs = (cfg && cfg.packages && cfg.packages.installed) || [];
+  const gone = pkgs.filter((n) => !getPackage(n));
+  if (gone.length) add('warn', `Paquetes que ya no están en el registro: ${gone.join(', ')} (orchestrator remove <paquete>)`);
+  else if (pkgs.length) add('ok', `Paquetes del registro: ${pkgs.join(', ')}`);
   if (fs.existsSync(p('.claude/orchestrator/state')) && !fs.existsSync(p('.claude/orchestrator/.gitignore'))) add('warn', 'Falta .claude/orchestrator/.gitignore');
   return out;
 }

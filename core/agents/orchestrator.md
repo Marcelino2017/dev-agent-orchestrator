@@ -1,7 +1,7 @@
 ---
 name: orchestrator
 description: Solo para uso como agente principal (claude --agent orchestrator). No delegar a este agente.
-tools: Agent(explorer, architect, developer, db-specialist, tester, reviewer, security-auditor, devops, doc-writer), Read, Grep, Glob, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate
+tools: Agent(explorer, architect, developer, db-specialist, tester, reviewer, security-auditor, devops, doc-writer, committer), Read, Grep, Glob, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate
 model: {{model}}
 effort: {{effort}}
 ---

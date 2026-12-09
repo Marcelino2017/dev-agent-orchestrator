@@ -7,6 +7,11 @@ const ACTION = /\b(implement\w*|crea\w*|agrega\w*|anade\w*|arregla\w*|corrige\w*
 const DEV_NOUN = /\b(error|bug|falla|fallo|excepcion|exception|test|prueba|endpoint|ruta|route|controlador|controller|componente|component|modelo|model|migracion|migration|query|consulta|api|funcion|function|clase|class|servicio|service|modulo|module|pantalla|formulario|form|vista|view)\b/;
 const QUESTION = /^(que|como|por que|porque|cual|cuales|cuando|donde|quien|explica\w*|what|how|why|which|when|where|who|explain)\b/;
 
+// Petición de commit: se atiende con la skill commit-standard y el agente barato "committer", sin la ruta de desarrollo.
+// "commit" como verbo o petición explícita; no como sustantivo dentro de otra tarea ("arregla el bug del commit").
+const COMMIT_INTENT = /\b((haz|hacer|hagamos|crea|crear|prepara|preparar|genera|generar|realiza|realizar|redacta|redactar) (el |un |los |unos |mis |estos |nuestros )?(nuevos? )?commits?|comitea\w*|commitea\w*|comiteo|guarda (los |mis |estos )?cambios|deja (el trabajo|los cambios) listos?)\b|^commits?\b.{0,40}$/;
+const COMMIT_BLOCK = /\b(revierte|deshaz|reset|revert|amend|rebase|cherry.?pick|squash|fusiona|merge|push)\b/;
+
 const FLAGS = {
   security: /\b(auth\w*|login|password|contrasena|token|jwt|oauth|xss|csrf|sql injection|inyeccion|vulnerab\w*|permiso\w*|cifrad\w*|encrypt\w*|secret\w*|sanitiz\w*|cors|rbac|roles?)\b/,
   db: /\b(migracion\w*|migration\w*|schema|esquema|query|queries|consulta\w*|indice\w*|index\w*|postgres\w*|mysql|mariadb|sql|eloquent|orm|base de datos|database|tabla|seeder|transaccion\w*)\b/,
@@ -95,6 +100,23 @@ export function classify(prompt, opts = {}) {
     return out;
   }
 
+  const commitMatch = !COMMIT_BLOCK.test(text) && !(QUESTION.test(text) || raw.endsWith('?')) ? COMMIT_INTENT.exec(text) : null;
+  let commitAlso = false;
+  if (commitMatch) {
+    // ¿solo commit, o una tarea de desarrollo y además el commit?
+    if (ACTION.test(text.replace(commitMatch[0], ' '))) commitAlso = true;
+    else {
+      out.flags = ['commit'];
+      out.commitOnly = true;
+      out.reason = 'solicitud de commit';
+      if (!disabled.has('committer')) {
+        out.tier = 'standard';
+        out.route = ['committer'];
+      } else out.tier = 'trivial'; // sin agente: lo hace el hilo principal con la skill, sin subagentes
+      return out;
+    }
+  }
+
   const actionCount = (text.match(new RegExp(ACTION.source, 'g')) || []).length;
   const hasAction = actionCount > 0;
   const flags = Object.entries(FLAGS)
@@ -133,6 +155,10 @@ export function classify(prompt, opts = {}) {
   if (matches.length) {
     out.route = applyTriggers(out.route, matches);
     out.matched = matches;
+  }
+  if (commitAlso) {
+    out.flags = [...out.flags, 'commit'];
+    if (!disabled.has('committer') && !out.route.includes('committer')) out.route.push('committer');
   }
   return out;
 }

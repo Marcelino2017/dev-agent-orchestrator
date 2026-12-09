@@ -24,6 +24,11 @@ export const REL = {
 
 const abs = (target, rel) => path.join(target, ...rel.split('/'));
 
+/** Resuelve {{model:agente}} en skills (p. ej. la skill de commits usa el modelo del agente committer). */
+export function renderSkill(content, cfg) {
+  return content.replace(/{{model:([a-z][a-z0-9-]*)}}/g, (_, agent) => resolveModel(cfg, agent));
+}
+
 export function renderAgent(template, name, cfg) {
   const model = resolveModel(cfg, name);
   let effort = resolveEffort(cfg, name);
@@ -74,7 +79,7 @@ export function planFiles(cfg, profile, opts = {}) {
   for (const skill of effectiveSkills(cfg, profile, opts)) {
     const dir = path.join(CORE, 'skills', skill);
     for (const f of listFiles(dir)) {
-      plan.set(`${REL.skills}/${skill}/${toPosix(path.relative(dir, f))}`, { content: fs.readFileSync(f, 'utf8'), kind: 'skill' });
+      plan.set(`${REL.skills}/${skill}/${toPosix(path.relative(dir, f))}`, { content: renderSkill(fs.readFileSync(f, 'utf8'), cfg), kind: 'skill' });
     }
   }
   // paquetes del registro (agentes, orquestadores, packs de skills)
@@ -92,7 +97,7 @@ export function planFiles(cfg, profile, opts = {}) {
       if (disabledSkills.has(skill)) continue;
       const dir = path.join(pkg.dir, 'skills', skill);
       for (const f of listFiles(dir)) {
-        plan.set(`${REL.skills}/${skill}/${toPosix(path.relative(dir, f))}`, { content: fs.readFileSync(f, 'utf8'), kind: `package:${name}` });
+        plan.set(`${REL.skills}/${skill}/${toPosix(path.relative(dir, f))}`, { content: renderSkill(fs.readFileSync(f, 'utf8'), cfg), kind: `package:${name}` });
       }
     }
   }

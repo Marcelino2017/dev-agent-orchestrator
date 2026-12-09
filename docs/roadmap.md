@@ -1,7 +1,7 @@
 # Roadmap
 
 ## v0.2 (actual)
-Puerta de finalización con pruebas (hook `Stop`) y perfiles de coste (`ahorro`, `equilibrado`, `calidad`). Registro de paquetes en `registry/` (agentes, orquestadores, packs de skills) con `list/info/add/remove/new/validate`; instalación sin clonar con `npx github:`; CI con validación del registro (ADR-0010).
+Estándar de commits con aprobación previa y agente `committer` barato (`commit-standard`). Puerta de finalización con pruebas (hook `Stop`) y perfiles de coste (`ahorro`, `equilibrado`, `calidad`). Registro de paquetes en `registry/` (agentes, orquestadores, packs de skills) con `list/info/add/remove/new/validate`; instalación sin clonar con `npx github:`; CI con validación del registro (ADR-0010).
 
 ## v0.1 (MVP)
 Instalación por proyecto idempotente; 9 agentes + `orchestrator`; 18 skills; clasificador local; guardián; registro de consumo; caché de análisis; pruebas automatizadas.

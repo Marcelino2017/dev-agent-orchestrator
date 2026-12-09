@@ -24,6 +24,7 @@
       "security-auditor": "balanced",
       "devops": "balanced",
       "doc-writer": "economy",
+      "committer": "economy",
       "orchestrator": "balanced"
     }
   },
@@ -49,6 +50,11 @@
     "extra": []
   },
   "triggers": {},
+  "commit": {
+    "maxHeader": 72,
+    "maxFilesWarn": 15,
+    "requireStagedMatch": true
+  },
   "completion": {
     "requireTests": true,
     "maxBlocksPerTurn": 1

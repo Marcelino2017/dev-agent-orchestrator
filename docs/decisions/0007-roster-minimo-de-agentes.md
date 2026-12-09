@@ -10,3 +10,5 @@
 - Se conservan `explorer`, `architect`, `db-specialist`, `tester`, `reviewer`, `security-auditor`, `devops`, `doc-writer`.
 
 **Consecuencias.** 9 agentes de ~40 palabras de descripción cada uno. Un agente nuevo debe justificarse frente a "una skill más" (ver `creating-agents.md`).
+
+**Adenda (commits).** Se añade `committer` como excepción justificada: su trabajo (leer diffs y redactar mensajes) es separable, de solo lectura y no requiere un modelo grande; delegarlo en nivel `economy` mantiene los diffs fuera del contexto del hilo principal. Ver [commit-standard.md](../commit-standard.md).

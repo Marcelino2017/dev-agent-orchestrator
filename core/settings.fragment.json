@@ -22,10 +22,12 @@
   "permissions": {
     "allow": [
       "Bash(node .claude/orchestrator/bin/cache.mjs *)",
+      "Bash(node .claude/orchestrator/bin/commit-check.mjs *)",
       "Bash(node .claude/orchestrator/bin/status.mjs *)",
       "Bash(node .claude/orchestrator/bin/status.mjs)"
     ],
     "ask": [
+      "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(git reset --hard *)",
       "Bash(docker push *)",

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { readStdinJson, projectDir, loadConfig, isEnabled, orchDir, stateDir, addContext, writeJsonSafe, run } from '../lib/common.mjs';
 import { classify, describeRoute } from '../lib/classify.mjs';
 import { getProfile } from '../lib/detect.mjs';
+import { resolveModel } from '../lib/models.mjs';
 
 run(() => {
   const input = readStdinJson();
@@ -37,9 +38,18 @@ run(() => {
   if (result.tier === 'chat') return; // sin coste adicional
 
   const lim = cfg.limits || {};
+  if (result.commitOnly) {
+    // los commits no son autónomos: se muestra todo y se espera la aprobación del usuario
+    const via = result.route.includes('committer')
+      ? `Delega el análisis y la redacción en el subagente committer (modelo ${resolveModel(cfg, 'committer')}) y no leas los diffs tú.`
+      : 'Hazlo tú directamente, sin subagentes, con modelo barato (haiku/sonnet).';
+    addContext('UserPromptSubmit', `[orquestador] Clasificación: commit. Usa la skill commit-standard. ${via} Muestra al usuario los archivos y el mensaje y NO ejecutes git add ni git commit hasta que los apruebe. Sin git push.`.slice(0, lim.contextInjectionMaxChars ?? 900));
+    return;
+  }
   const autonomy = (cfg.autonomy && cfg.autonomy.level) || 'full';
   const parts = [`[orquestador] Clasificación: ${result.tier}. Ruta sugerida: ${describeRoute(result)}.`];
   if (result.flags.length) parts.push(`Especialidades implicadas: ${result.flags.join(', ')}.`);
+  if (result.flags.includes('commit')) parts.push('Al terminar, el commit va con la skill commit-standard (analiza el subagente committer): muestra archivos y mensaje y no ejecutes git add ni git commit hasta que el usuario apruebe.');
   if (result.matched.length) parts.push(`Agentes especializados para esta solicitud (delegar en ellos): ${result.matched.map((m) => `${m.agent} (por "${m.keyword}")`).join(', ')}.`);
   if (result.tier !== 'trivial') {
     parts.push(

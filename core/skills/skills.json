@@ -1,0 +1,21 @@
+{
+  "core": ["orchestrate", "token-economy", "clean-code-standards", "orchestrator-status"],
+  "stacks": {
+    "laravel": ["stack-laravel"],
+    "node": ["stack-node-ts"],
+    "typescript": ["stack-node-ts"],
+    "vue": ["stack-vue"],
+    "react": ["stack-react"],
+    "django": ["stack-django"],
+    "rails": ["stack-rails"],
+    "spring": ["stack-spring-kotlin"],
+    "kotlin": ["stack-spring-kotlin"],
+    "rust": ["stack-rust"],
+    "postgres": ["db-postgres"],
+    "mysql": ["db-mysql"],
+    "docker": ["infra-docker"],
+    "git": ["vcs-git"],
+    "microservices": ["arch-microservices"],
+    "monorepo": ["arch-monorepo"]
+  }
+}

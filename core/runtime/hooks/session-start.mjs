@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// SessionStart: inyecta un perfil compacto del proyecto (stack, comandos, agentes y límites).
+// Se vuelve a ejecutar tras /clear y compactación, por eso es breve (< ~700 caracteres).
+import path from 'node:path';
+import { readStdinJson, projectDir, loadConfig, isEnabled, orchDir, addContext, run } from '../lib/common.mjs';
+import { getProfile } from '../lib/detect.mjs';
+import { resolveModel } from '../lib/models.mjs';
+
+run(() => {
+  const input = readStdinJson();
+  const proj = projectDir(input);
+  const cfg = loadConfig(proj);
+  if (!isEnabled(cfg)) return;
+
+  const profile = getProfile(proj, path.join(orchDir(proj), 'state', 'project-profile.json'));
+  const disabled = new Set((cfg.agents && cfg.agents.disabled) || []);
+  const agents = Object.keys((cfg.models && cfg.models.agents) || {})
+    .filter((a) => a !== 'orchestrator' && !disabled.has(a))
+    .map((a) => `${a}(${resolveModel(cfg, a)})`)
+    .join(', ');
+  const cmds = Object.entries(profile.commands || {})
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('; ');
+  const lim = cfg.limits || {};
+
+  const lines = [
+    `[orquestador] Proyecto: ${profile.stacks.join(', ') || 'sin stack detectado'}${profile.notes.length ? ` (${profile.notes.join(', ')})` : ''}.`,
+    cmds ? `Comandos del proyecto -> ${cmds}.` : 'No se detectó comando de pruebas; confirmar cómo validar antes de dar por terminado.',
+    `Subagentes disponibles (modelo): ${agents}.`,
+    `Límites: máx. ${lim.maxSubagentsPerTurn ?? 6} subagentes por turno, sin delegación anidada${lim.maxSessionTokens ? `, presupuesto de sesión ${lim.maxSessionTokens} tokens` : ''}.`
+  ];
+  addContext('SessionStart', lines.join(' '));
+});

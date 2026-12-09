@@ -1,0 +1,81 @@
+# dev-agent-orchestrator
+
+Orquestador **autónomo** de agentes de IA para [Claude Code](https://code.claude.com). Se instala **por proyecto** (nunca global), clasifica cada solicitud sin gastar tokens, delega en subagentes con el modelo adecuado (Opus / Sonnet / Haiku configurables), protege el proyecto con un guardián de seguridad y registra el consumo.
+
+> Pides algo ("agrega exportación a CSV", "arregla este bug") y el agente trabaja solo: entiende el stack, elige la ruta, implementa, ejecuta las pruebas y te devuelve un resumen. Solo se detiene ante acciones destructivas o irreversibles.
+
+## Instalación rápida
+
+Requisitos: Node.js >= 18 y Claude Code.
+
+```bash
+git clone <tu-repo>/dev-agent-orchestrator.git
+cd dev-agent-orchestrator
+node bin/orchestrator.mjs install /ruta/a/tu-proyecto --session-model sonnet
+```
+Windows: `.\install.ps1 C:\ruta\a\tu-proyecto`. Después abre Claude Code en el proyecto, acepta la confianza de la carpeta y pide una tarea.
+
+`--session-model sonnet` (o `opusplan`) fija el modelo del hilo principal en el proyecto; sin él se usa el de tu sesión, que puede ser Opus y diluir el ahorro.
+
+## Qué instala (solo dentro del proyecto)
+
+- **9 subagentes** (`explorer`, `architect`, `developer`, `db-specialist`, `tester`, `reviewer`, `security-auditor`, `devops`, `doc-writer`) + `orchestrator` opcional (`claude --agent orchestrator`).
+- **Skills**: núcleo (`orchestrate`, `token-economy`, `clean-code-standards`, `orchestrator-status`) y las de tu stack detectado: Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Spring/Kotlin, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservicios y monorepos.
+- **Hooks**: perfil del proyecto al iniciar, clasificación por solicitud, guardián de seguridad/límites, registro de tokens.
+- **Un bloque en `CLAUDE.md`** con el flujo, la economía de tokens, los estándares y las prohibiciones (sin firmas ni referencias a IA en código, commits, PR ni documentación).
+- **Permisos**: ediciones sin fricción, pruebas/lint permitidos, push/despliegues con confirmación, secretos bloqueados.
+
+## Cómo funciona
+
+```
+solicitud ─▶ classify (reglas locales, 0 tokens) ─▶ trivial: directo
+                                                   ├▶ standard: explorer? → developer → tester
+                                                   └▶ complex: architect → developer… → tester → reviewer
+modelos: explorer/doc-writer = haiku · developer/tester/… = sonnet · architect = opus   (todo configurable)
+guard.mjs: bloquea secretos y comandos destructivos, limita subagentes, evita bucles y excesos de consumo
+```
+Detalle en [docs/architecture.md](docs/architecture.md).
+
+## Uso diario
+
+Escribe tareas normalmente. Comandos útiles dentro de Claude Code: `/orchestrate <tarea>` (fuerza el flujo completo), `/orchestrator-status` (consumo por modelo, agente y tarea). Desde la terminal:
+
+```bash
+orchestrator status | doctor | detect
+orchestrator models set architect fable
+orchestrator skills disable stack-vue
+orchestrator disable        # desactiva en este proyecto; enable para volver
+orchestrator update         # tras git pull del orquestador
+orchestrator uninstall      # limpio y reversible
+```
+Más ejemplos en [examples/usage.md](examples/usage.md).
+
+## Documentación
+
+| Tema | Archivo |
+|---|---|
+| Arquitectura y flujo | [docs/architecture.md](docs/architecture.md) |
+| Qué soporta Claude Code y qué no | [docs/claude-code-capabilities.md](docs/claude-code-capabilities.md) |
+| Evaluación y estrategia de modelos | [docs/model-strategy.md](docs/model-strategy.md) |
+| Optimización de tokens | [docs/token-optimization.md](docs/token-optimization.md) |
+| Seguridad y autonomía | [docs/security.md](docs/security.md) |
+| Instalar, actualizar, desinstalar | [docs/installation.md](docs/installation.md) |
+| Configuración | [docs/configuration.md](docs/configuration.md) |
+| Crear agentes / skills | [docs/creating-agents.md](docs/creating-agents.md) · [docs/creating-skills.md](docs/creating-skills.md) |
+| Decisiones (ADR) | [docs/decisions/](docs/decisions/README.md) |
+| Roadmap | [docs/roadmap.md](docs/roadmap.md) |
+
+## Limitaciones conocidas (leer)
+
+- El orquestador **no puede cambiar el modelo del hilo principal** por solicitud (Claude Code no lo permite); lo logra delegando en subagentes con modelo fijo.
+- La clasificación es una **heurística local**; el hilo principal puede discrepar. Se ajusta en `core/runtime/lib/classify.mjs`.
+- El registro de tokens lee transcripciones no contractuales: es **aproximado**. Para facturación, `/usage`.
+- El guardián es una red de seguridad, **no un sandbox**.
+- Pruebas automatizadas (Node `--test`): lógica, instalador y hooks simulando las entradas documentadas. La integración con una sesión real de Claude Code debe comprobarse con la lista de [docs/claude-code-capabilities.md](docs/claude-code-capabilities.md#lista-de-verificación-en-tu-primera-sesión-real). El script PowerShell es un envoltorio mínimo, sin probar en Windows.
+
+## Desarrollo
+
+```bash
+npm test      # node --test: clasificador, guardián, fusión de settings, instalador, hooks
+```
+Sin dependencias externas.

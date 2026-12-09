@@ -1,0 +1,52 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/orchestrator/hooks/session-start.mjs"], "timeout": 10 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/orchestrator/hooks/route.mjs"], "timeout": 10 } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Agent|Task", "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/orchestrator/hooks/guard.mjs"], "timeout": 10 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/orchestrator/hooks/ledger.mjs"], "timeout": 15 } ] }
+    ],
+    "SubagentStop": [
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/orchestrator/hooks/ledger.mjs"], "timeout": 15 } ] }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(node .claude/orchestrator/bin/cache.mjs *)",
+      "Bash(node .claude/orchestrator/bin/status.mjs *)",
+      "Bash(node .claude/orchestrator/bin/status.mjs)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(docker push *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(npm publish *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Read(./.env.staging)",
+      "Read(./secrets/**)",
+      "Read(**/*.pem)",
+      "Read(**/id_rsa*)"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
+}

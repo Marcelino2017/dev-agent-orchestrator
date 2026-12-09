@@ -1,0 +1,13 @@
+{
+  "name": "dev-agent-orchestrator",
+  "version": "0.1.0",
+  "description": "Orquestador autónomo de agentes de IA para Claude Code: instalación por proyecto, selección de modelos por complejidad y ahorro de tokens.",
+  "type": "module",
+  "private": true,
+  "bin": { "orchestrator": "bin/orchestrator.mjs" },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test",
+    "doctor": "node bin/orchestrator.mjs doctor"
+  }
+}

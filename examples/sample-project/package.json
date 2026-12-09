@@ -1,0 +1,7 @@
+{
+  "name": "sample-shop-frontend",
+  "private": true,
+  "scripts": { "dev": "vite", "build": "vite build", "test": "vitest run", "lint": "eslint ." },
+  "dependencies": { "vue": "^3.4.0", "pinia": "^2.1.0" },
+  "devDependencies": { "typescript": "^5.4.0", "vitest": "^1.6.0", "vite": "^5.2.0" }
+}

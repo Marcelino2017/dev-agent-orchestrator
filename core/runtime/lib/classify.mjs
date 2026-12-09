@@ -1,0 +1,98 @@
+// Clasificador de solicitudes SIN llamadas a modelos: reglas deterministas (coste 0 tokens).
+// Decide complejidad, banderas de especialidad y ruta de agentes sugerida.
+
+const strip = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+const ACTION = /\b(implement\w*|crea\w*|agrega\w*|anade\w*|arregla\w*|corrige\w*|soluciona\w*|resuelve\w*|refactoriza\w*|optimiza\w*|migra\w*|elimina\w*|borra\w*|renombra\w*|actualiza\w*|cambia\w*|modifica\w*|desarrolla\w*|construye\w*|escribe\w*|integra\w*|configura\w*|depura\w*|disena\w*|planifica\w*|propon\w*|evalua\w*|mejora\w*|extrae\w*|separa\w*|divide\w*|unifica\w*|convierte\w*|reemplaza\w*|mueve|expon\w*|habilita\w*|soporta\w*|haz|hacer|necesito|quiero que|design\w*|plan|propose|improve|extract|split|replace|move|support|enable|fix\w*|add|create|refactor\w*|optimi[sz]e|migrate|remove|delete|rename|update|change|build|write|develop|integrate|configure|debug\w*|make|need)\b/;
+const DEV_NOUN = /\b(error|bug|falla|fallo|excepcion|exception|test|prueba|endpoint|ruta|route|controlador|controller|componente|component|modelo|model|migracion|migration|query|consulta|api|funcion|function|clase|class|servicio|service|modulo|module|pantalla|formulario|form|vista|view)\b/;
+const QUESTION = /^(que|como|por que|porque|cual|cuales|cuando|donde|quien|explica\w*|what|how|why|which|when|where|who|explain)\b/;
+
+const FLAGS = {
+  security: /\b(auth\w*|login|password|contrasena|token|jwt|oauth|xss|csrf|sql injection|inyeccion|vulnerab\w*|permiso\w*|cifrad\w*|encrypt\w*|secret\w*|sanitiz\w*|cors|rbac|roles?)\b/,
+  db: /\b(migracion\w*|migration\w*|schema|esquema|query|queries|consulta\w*|indice\w*|index\w*|postgres\w*|mysql|mariadb|sql|eloquent|orm|base de datos|database|tabla|seeder|transaccion\w*)\b/,
+  devops: /\b(docker\w*|compose|ci\/cd|ci|cd|pipeline|deploy\w*|despliegue\w*|kubernetes|k8s|github actions|nginx|dokploy|cloudpanel|terraform)\b/,
+  docs: /\b(documenta\w*|readme|changelog|docstring|jsdoc|phpdoc|documentacion)\b/,
+  perf: /\b(lent[oa]s?|rendimiento|performance|optimiza\w*|n\+1|memoria|latencia|cuello de botella|slow|cache)\b/,
+  tests: /\b(tests?|pruebas?|tdd|cobertura|coverage|spec|phpunit|pest|jest|vitest|pytest)\b/,
+  review: /\b(revisa\w*|review|code review|revision|auditoria|audita\w*)\b/
+};
+
+const COMPLEX =
+  /\b(arquitectura|architecture|redisen\w*|redesign\w*|disena\w* (el|la|un|una) (sistema|modulo|arquitectura|plataforma)|desde cero|from scratch|multi.?tenant|microservicio\w*|migracion completa|plan de|planifica\w*|estrategia|trade.?off|escalab\w*|race condition|deadlock|incidente|produccion (caida|down)|root cause|causa raiz|evalua\w* (alternativas|opciones)|monolito|event sourcing|cqrs)\b/;
+const TRIVIAL =
+  /\b(typo|errata|texto|label|etiqueta|color|nombre de (la )?variable|renombra\w*|comentario|import|console\.log|log|espacios?|formato|format|indent\w*|rename|comment|traduce\w*|copy)\b/;
+const PATHLIKE = /(`[^`]+`|[\w.-]+\/[\w./-]+|\b[\w-]+\.(php|js|ts|tsx|jsx|vue|py|rb|kt|java|rs|go|css|scss|json|ya?ml|md|sql)\b|\b[A-Z][a-z0-9]+[A-Z]\w+)/;
+
+/**
+ * @param {string} prompt
+ * @param {{disabledAgents?: string[], hasTestCommand?: boolean}} [opts]
+ */
+export function classify(prompt, opts = {}) {
+  const raw = (prompt || '').trim();
+  const text = strip(raw);
+  const disabled = new Set(opts.disabledAgents || []);
+  const words = raw ? raw.split(/\s+/).length : 0;
+
+  const out = { tier: 'chat', flags: [], route: [], reason: '' };
+
+  if (!raw || raw.startsWith('/')) {
+    out.reason = raw ? 'comando' : 'vacío';
+    return out;
+  }
+
+  const actionCount = (text.match(new RegExp(ACTION.source, 'g')) || []).length;
+  const hasAction = actionCount > 0;
+  const flags = Object.entries(FLAGS)
+    .filter(([, re]) => re.test(text))
+    .map(([k]) => k);
+  out.flags = flags;
+
+  if (!hasAction && (QUESTION.test(text) || raw.endsWith('?') || !DEV_NOUN.test(text))) {
+    out.reason = 'consulta sin cambios';
+    return out;
+  }
+
+  const complex = COMPLEX.test(text) || words > 80 || (actionCount >= 3 && words > 40);
+  const risky = flags.some((f) => ['db', 'security', 'devops'].includes(f));
+  const hasPath = PATHLIKE.test(raw);
+
+  if (complex) {
+    out.tier = 'complex';
+    out.reason = 'indicadores de diseño/alcance amplio';
+  } else if (!risky && ((words <= 20 && TRIVIAL.test(text)) || (words <= 8 && hasPath && hasAction))) {
+    out.tier = 'trivial';
+    out.reason = 'cambio acotado';
+  } else {
+    out.tier = 'standard';
+    out.reason = 'implementación o corrección normal';
+  }
+
+  out.route = buildRoute(out.tier, flags, hasPath, disabled, !!opts.hasTestCommand);
+  return out;
+}
+
+function buildRoute(tier, flags, hasPath, disabled, hasTestCommand) {
+  if (tier === 'trivial') return [];
+  const r = [];
+  const add = (a) => {
+    if (!disabled.has(a) && !r.includes(a)) r.push(a);
+  };
+  if (tier === 'complex') {
+    if (!hasPath) add('explorer');
+    add('architect');
+  } else if (!hasPath) add('explorer');
+
+  if (flags.includes('db')) add('db-specialist');
+  if (flags.includes('devops')) add('devops');
+  add('developer');
+  if (hasTestCommand || flags.includes('tests') || tier === 'complex') add('tester');
+  if (flags.includes('security')) add('security-auditor');
+  if (tier === 'complex' || flags.includes('review') || flags.includes('perf')) add('reviewer');
+  if (flags.includes('docs')) add('doc-writer');
+  return r;
+}
+
+export function describeRoute(result) {
+  if (result.tier === 'trivial') return 'ruta directa, sin subagentes';
+  return result.route.join(' → ');
+}

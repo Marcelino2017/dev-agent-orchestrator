@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "enabled": true,
+  "autonomy": {
+    "level": "full"
+  },
+  "models": {
+    "tiers": {
+      "economy": "haiku",
+      "balanced": "sonnet",
+      "premium": "opus"
+    },
+    "agents": {
+      "explorer": "economy",
+      "architect": "premium",
+      "developer": "balanced",
+      "db-specialist": "balanced",
+      "tester": "balanced",
+      "reviewer": "balanced",
+      "security-auditor": "balanced",
+      "devops": "balanced",
+      "doc-writer": "economy",
+      "orchestrator": "balanced"
+    }
+  },
+  "effort": {
+    "architect": "high"
+  },
+  "limits": {
+    "maxSubagentsPerTurn": 6,
+    "maxIdenticalDelegations": 2,
+    "maxSessionTokens": 0,
+    "maxReviewRounds": 2,
+    "contextInjectionMaxChars": 900
+  },
+  "agents": {
+    "disabled": []
+  },
+  "skills": {
+    "disabled": [],
+    "extra": []
+  },
+  "guard": {
+    "allowOutsideProject": false,
+    "allowedPaths": [],
+    "extraAskPatterns": []
+  },
+  "ledger": {
+    "enabled": true
+  }
+}

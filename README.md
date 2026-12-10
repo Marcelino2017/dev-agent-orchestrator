@@ -58,7 +58,8 @@ orchestrator status | doctor | detect
 orchestrator models set architect fable
 orchestrator skills disable stack-vue
 orchestrator disable        # desactiva en este proyecto; enable para volver
-orchestrator update         # tras git pull del orquestador
+orchestrator check-update   # ¿hay versión nueva? (también avisa solo al iniciar Claude Code)
+orchestrator update         # aplica la versión nueva conservando tu configuración
 orchestrator uninstall      # limpio y reversible
 orchestrator list | info <p> | add <p> | remove <p>   # registro de paquetes
 orchestrator profile set ahorro|equilibrado|calidad   # perfil de coste
@@ -78,6 +79,7 @@ Más ejemplos en [examples/usage.md](examples/usage.md).
 | Configuración | [docs/configuration.md](docs/configuration.md) |
 | Estándar de commits (agrupados por tarea, con aprobación) | [docs/commit-standard.md](docs/commit-standard.md) |
 | Registro: instalar y publicar agentes/orquestadores | [docs/registry.md](docs/registry.md) |
+| Publicar versiones y cómo se enteran los usuarios | [docs/releasing.md](docs/releasing.md) · [CHANGELOG.md](CHANGELOG.md) |
 | Crear agentes / skills | [docs/creating-agents.md](docs/creating-agents.md) · [docs/creating-skills.md](docs/creating-skills.md) |
 | Decisiones (ADR) | [docs/decisions/](docs/decisions/README.md) |
 | Roadmap | [docs/roadmap.md](docs/roadmap.md) |

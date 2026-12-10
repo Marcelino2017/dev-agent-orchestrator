@@ -2,7 +2,9 @@
 // SessionStart: inyecta un perfil compacto del proyecto (stack, comandos, agentes y límites).
 // Se vuelve a ejecutar tras /clear y compactación, por eso es breve (< ~700 caracteres).
 import path from 'node:path';
-import { readStdinJson, projectDir, loadConfig, isEnabled, orchDir, addContext, run } from '../lib/common.mjs';
+import { spawn } from 'node:child_process';
+import { readStdinJson, projectDir, loadConfig, isEnabled, orchDir, stateDir, readJsonSafe, writeJsonSafe, addContext, run } from '../lib/common.mjs';
+import { updateSettings, isStale, updateNotice, installedVersion } from '../lib/updates.mjs';
 import { getProfile } from '../lib/detect.mjs';
 import { resolveModel } from '../lib/models.mjs';
 
@@ -30,5 +32,31 @@ run(() => {
     `Subagentes disponibles (modelo): ${agents}.`,
     `Límites: máx. ${lim.maxSubagentsPerTurn ?? 6} subagentes por turno, sin delegación anidada${lim.maxSessionTokens ? `, presupuesto de sesión ${lim.maxSessionTokens} tokens` : ''}.`
   ];
+  const notice = checkUpdates(proj, cfg);
+  if (notice) lines.push(notice);
   addContext('SessionStart', lines.join(' '));
 });
+
+/** Aviso de versión nueva (como mucho una vez al día por versión) y refresco en segundo plano. */
+function checkUpdates(proj, cfg) {
+  try {
+    const u = updateSettings(cfg);
+    if (!u.check) return null;
+    const file = path.join(stateDir(proj), 'update-check.json');
+    const state = readJsonSafe(file, null);
+    if (isStale(state, u.intervalHours)) {
+      // no se espera: la sesión arranca ya y el resultado se usa en la siguiente
+      const child = spawn(process.execPath, [path.join(orchDir(proj), 'bin', 'update-check.mjs'), proj], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: proj } });
+      child.on('error', () => {});
+      child.unref();
+    }
+    const notice = state && updateNotice(installedVersion(proj), state.latest, u.repo);
+    if (!notice) return null;
+    const shown = state.notified || {};
+    if (shown.version === state.latest && Date.now() - (shown.at || 0) < 24 * 3600 * 1000) return null;
+    writeJsonSafe(file, { ...state, notified: { version: state.latest, at: Date.now() } });
+    return notice;
+  } catch {
+    return null;
+  }
+}

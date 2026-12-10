@@ -67,5 +67,10 @@
   },
   "ledger": {
     "enabled": true
+  },
+  "updates": {
+    "check": true,
+    "repo": "Marcelino2017/dev-agent-orchestrator",
+    "intervalHours": 24
   }
 }

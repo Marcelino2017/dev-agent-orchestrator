@@ -9,6 +9,7 @@ import { detectProject } from '../core/runtime/lib/detect.mjs';
 import { looksLikeModel } from '../core/runtime/lib/models.mjs';
 import { doctor } from './doctor.mjs';
 import { spawnSync } from 'node:child_process';
+import { installedVersion, fetchLatest, updateSettings, updateCommand, compareVersions, DEFAULT_REPO } from '../core/runtime/lib/updates.mjs';
 
 const HELP = `dev-agent-orchestrator ${VERSION}
 
@@ -18,6 +19,7 @@ Sin clonar: npx -y github:Marcelino2017/dev-agent-orchestrator <comando> [opcion
 Comandos
   install [dir]            Instala (o completa) el orquestador en el proyecto. Idempotente.
   update [dir]             Actualiza archivos del orquestador conservando tu configuración.
+  check-update [dir]       Compara la versión instalada con la última publicada en GitHub.
   uninstall [dir]          Desinstala y restaura settings.json y CLAUDE.md.
   enable | disable [dir]   Activa o desactiva el orquestador en el proyecto.
   status [dir]             Estado, límites y consumo de tokens registrado.
@@ -170,8 +172,30 @@ export async function main(argv) {
       process.exitCode = r.errors.length ? 1 : 0;
       return;
     }
-    case 'update':
-      return printSync(sync(target, { ...common, requireInstalled: true }), common.dry);
+    case 'update': {
+      const before = installedVersion(target);
+      printSync(sync(target, { ...common, requireInstalled: true }), common.dry);
+      if (!common.dry) console.log(before && before !== VERSION ? `Versión: ${before} -> ${VERSION}` : `Versión: ${VERSION} (la misma que ya tenías). Si esperabas una más nueva, npx pudo usar una copia en caché: fija la versión con ${updateCommand(DEFAULT_REPO, 'X.Y.Z')}.`);
+      return;
+    }
+    case 'check-update': {
+      const cfg = readJson(path.join(target, REL.config), null);
+      const { repo } = updateSettings(cfg);
+      const installed = installedVersion(target);
+      let latest = null;
+      try {
+        latest = await fetchLatest(repo);
+      } catch (err) {
+        throw new Error(`No se pudo consultar GitHub (${err.message}). Revisa la conexión e inténtalo de nuevo.`);
+      }
+      if (flags.json) return console.log(JSON.stringify({ installed, latest, cli: VERSION, repo, command: latest ? updateCommand(repo, latest) : null }));
+      console.log(`Instalada en el proyecto: ${installed || '(no instalado)'}\nÚltima publicada:        ${latest || '(sin versiones publicadas)'}`);
+      if (latest && installed && compareVersions(latest, installed) > 0) {
+        console.log(`\nHay una versión nueva. Para actualizar (conserva tu configuración y tus archivos editados):\n  ${updateCommand(repo, latest)}\nNovedades: https://github.com/${repo}/blob/main/CHANGELOG.md`);
+        process.exitCode = 10;
+      } else console.log('\nEstás al día.');
+      return;
+    }
     case 'uninstall': {
       const r = uninstall(target, { force: common.force, keepConfig: !!flags['keep-config'], allowSelf: common.allowSelf });
       console.log(`Desinstalado de ${r.target}`);

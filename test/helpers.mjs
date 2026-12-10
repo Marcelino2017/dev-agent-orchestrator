@@ -4,7 +4,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// las pruebas nunca consultan GitHub; las de versiones simulan las etiquetas con DEV_ORCH_TAGS_FILE
+process.env.DEV_ORCH_OFFLINE = '1';
+
+export const ROOT =path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SAMPLE = path.join(ROOT, 'examples', 'sample-project');
 
 export function tmpProject({ sample = true } = {}) {

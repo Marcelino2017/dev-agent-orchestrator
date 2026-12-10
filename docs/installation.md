@@ -10,7 +10,7 @@ Sin clonar (recomendado), desde la carpeta del proyecto:
 npx -y github:Marcelino2017/dev-agent-orchestrator install --session-model sonnet
 npx -y github:Marcelino2017/dev-agent-orchestrator add bugfix-orchestrator   # paquetes del registro (opcional)
 ```
-Cualquier comando de esta guía funciona igual anteponiendo `npx -y github:Marcelino2017/dev-agent-orchestrator` en lugar de `orchestrator`. Para fijar versión: `...dev-agent-orchestrator#v0.2.0`. Paquetes disponibles y cómo publicar los tuyos: [registry.md](registry.md).
+Cualquier comando de esta guía funciona igual anteponiendo `npx -y github:Marcelino2017/dev-agent-orchestrator` en lugar de `orchestrator`. Para fijar versión: `...dev-agent-orchestrator#v0.3.0`. Paquetes disponibles y cómo publicar los tuyos: [registry.md](registry.md).
 
 Clonando el repositorio:
 
@@ -43,13 +43,25 @@ La instalación es **idempotente**, rechaza instalarse en tu carpeta de usuario,
 
 ## Actualizar
 
-Con npx: `npx -y github:Marcelino2017/dev-agent-orchestrator update` en el proyecto. Con clon:
+No hace falta estar pendiente: al iniciar Claude Code, el orquestador comprueba una vez al día si hay una versión publicada más nueva y, si la hay, Claude te avisa con el comando exacto. Nunca se actualiza solo. Para comprobarlo a mano:
+
+```bash
+npx -y github:Marcelino2017/dev-agent-orchestrator check-update
+```
+
+Para actualizar con npx, en el proyecto (la etiqueta evita que npx use una copia antigua en caché):
+
+```bash
+npx -y github:Marcelino2017/dev-agent-orchestrator#vX.Y.Z update
+```
+
+Con clon:
 
 ```bash
 cd ~/tools/dev-agent-orchestrator && git pull
 node bin/orchestrator.mjs update /ruta/a/tu-proyecto
 ```
-Se actualizan los archivos sin modificar; los que editaste se conservan y se listan; la configuración conserva tus valores y gana las claves nuevas. Las skills se recalculan según el stack detectado.
+Se actualizan los archivos sin modificar; los que editaste se conservan y se listan; la configuración conserva tus valores y gana las claves nuevas. Las skills se recalculan según el stack detectado. Al terminar muestra la versión anterior y la nueva. Novedades de cada versión: [CHANGELOG.md](../CHANGELOG.md). Cómo se publican: [releasing.md](releasing.md).
 
 ## Activar / desactivar y configurar
 

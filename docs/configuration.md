@@ -20,6 +20,9 @@ Archivo: `.claude/orchestrator/orchestrator.config.json` (tuyo; `update` nunca p
 | `guard.extraAskPatterns` | `[]` | Regex adicionales que piden confirmación en Bash |
 | `guard.blockAiMarks` | `true` | Bloquea marcas de agua de IA: trailers `Co-Authored-By` de una IA, "Generated with …", enlaces de atribución y frases como "generado por <IA>" en commits, PR y código escrito. También fija `includeCoAuthoredBy: false` en `settings.json` |
 | `ledger.enabled` | `true` | Registro de consumo |
+| `updates.check` | `true` | Avisa al iniciar sesión si hay una versión nueva publicada (como mucho una vez al día). Nunca actualiza sola |
+| `updates.repo` | `Marcelino2017/dev-agent-orchestrator` | Repositorio de GitHub cuyas etiquetas `vX.Y.Z` se consultan |
+| `updates.intervalHours` | `24` | Cada cuántas horas se vuelve a consultar GitHub |
 
 Tras editar a mano modelos, agentes o skills: `orchestrator update`.
 

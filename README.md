@@ -205,6 +205,10 @@ node bin/orchestrator.mjs smoke-test   # prueba en una sesión real de Claude Co
 
 Para añadir un agente u orquestador al registro: `node bin/orchestrator.mjs new <nombre> --kind agent|orchestrator|skills`, valida y abre un pull request. Antes de publicar una versión, sigue [docs/releasing.md](docs/releasing.md).
 
+## Autor
+
+**Marcelino Mejia** · [@Marcelino2017](https://github.com/Marcelino2017)
+
 ## Licencia
 
 Este repositorio todavía no declara una licencia. Mientras no se añada, el autor conserva todos los derechos; para cualquier uso más allá de evaluarlo, consulta antes con el autor.

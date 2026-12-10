@@ -210,6 +210,10 @@ node bin/orchestrator.mjs smoke-test   # test in a real Claude Code session (cos
 
 To add an agent or orchestrator to the registry: `node bin/orchestrator.mjs new <name> --kind agent|orchestrator|skills`, validate it and open a pull request. Before releasing a version, follow [docs/releasing.md](docs/releasing.md).
 
+## Author
+
+**Marcelino Mejia** · [@Marcelino2017](https://github.com/Marcelino2017)
+
 ## License
 
 This repository does not declare a license yet. Until one is added, the author retains all rights; for any use beyond evaluating it, please check with the author first.

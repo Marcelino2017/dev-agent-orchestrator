@@ -4,13 +4,13 @@
 import path from 'node:path';
 import { stateDir, readJsonSafe, writeJsonSafe } from './common.mjs';
 
-const NON_CODE = /\.(md|mdx|txt|rst|json|ya?ml|toml|lock|csv|svg|png|jpe?g|gif|ico|webp|pdf|log|env|example|gitignore|gitattributes)$/i;
-const TEST_CMD = /(^|[\s;&|(/])(npm (run )?test|npm t|(pnpm|yarn|bun)( run)? test|npx (jest|vitest|mocha)|jest|vitest|mocha|pytest|python -m (pytest|unittest)|phpunit|pest|artisan test|composer (run )?test|(bundle exec )?rspec|rails test|bin\/rails test|manage\.py test|cargo (test|nextest)|go test|dotnet test|mvn(w)? (-\S+ )*(test|verify)|(\.\/)?gradlew? (-\S+ )*test|node --test)\b/;
+const NON_CODE = /\.(md|mdx|txt|rst|json|ya?ml|toml|lock|csv|svg|png|jpe?g|gif|ico|webp|pdf|log|env|example|gitignore|gitattributes|arb|properties)$/i;
+const TEST_CMD = /(^|[\s;&|(/\\])(npm (run )?test|npm t|(pnpm|yarn|bun)( run)? test|npx (jest|vitest|mocha)|jest|vitest|mocha|pytest|python -m (pytest|unittest)|phpunit|pest|artisan test|composer (run )?test|(bundle exec )?rspec|rails test|bin\/rails test|manage\.py test|cargo (test|nextest)|go test|dotnet test|mvnw?(\.cmd)? (-\S+ )*(test|verify)|gradlew?(\.bat)? (-\S+ )*(\S*:)?(test\w*|check|connected\w*AndroidTest)|(flutter|dart) test|node --test)\b/;
 
 export function isCodeFile(file) {
   if (!file || typeof file !== 'string') return false;
   const p = file.replace(/\\/g, '/');
-  if (/(^|\/)\.claude\//.test(p) || /(^|\/)(node_modules|vendor|dist|build|\.git)\//.test(p)) return false;
+  if (/(^|\/)\.claude\//.test(p) || /(^|\/)(node_modules|vendor|dist|build|\.git|\.gradle|\.dart_tool)\//.test(p)) return false;
   return !NON_CODE.test(p);
 }
 

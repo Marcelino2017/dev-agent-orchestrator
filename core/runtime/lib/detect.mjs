@@ -8,9 +8,10 @@ const MARKERS = [
   'Gemfile', 'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts', 'pom.xml',
   'Cargo.toml', 'Dockerfile', 'docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml',
   '.env.example', 'pnpm-workspace.yaml', 'nx.json', 'turbo.json', 'lerna.json',
-  'pnpm-lock.yaml', 'yarn.lock', 'package-lock.json', 'bun.lockb', 'bun.lock', 'artisan', 'gradlew'
+  'pnpm-lock.yaml', 'yarn.lock', 'package-lock.json', 'bun.lockb', 'bun.lock', 'artisan', 'gradlew', 'mvnw',
+  'pubspec.yaml', 'app/build.gradle', 'app/build.gradle.kts'
 ];
-const SKIP_DIRS = new Set(['node_modules', 'vendor', '.git', 'dist', 'build', 'target', '.next', '.nuxt', '__pycache__', '.venv', 'venv', 'storage', '.claude', 'coverage']);
+const SKIP_DIRS = new Set(['node_modules', 'vendor', '.git', 'dist', 'build', 'target', '.next', '.nuxt', '__pycache__', '.venv', 'venv', 'storage', '.claude', 'coverage', '.gradle', '.dart_tool']);
 
 const read = (dir, name) => {
   try {
@@ -76,7 +77,9 @@ export function detectProject(dir) {
   const pkg = json(read(dir, 'package.json') || 'null');
   const reqs = `${read(dir, 'requirements.txt') || ''}\n${read(dir, 'pyproject.toml') || ''}\n${read(dir, 'Pipfile') || ''}`.toLowerCase();
   const gemfile = (read(dir, 'Gemfile') || '').toLowerCase();
-  const gradle = `${read(dir, 'build.gradle') || ''}\n${read(dir, 'build.gradle.kts') || ''}\n${read(dir, 'pom.xml') || ''}`.toLowerCase();
+  // en Android el plugin suele declararse en el módulo app/, no en la raíz
+  const gradle = ['build.gradle', 'build.gradle.kts', 'pom.xml', 'app/build.gradle', 'app/build.gradle.kts'].map((f) => read(dir, f) || '').join('\n').toLowerCase();
+  const pubspec = read(dir, 'pubspec.yaml') || '';
   const cargo = read(dir, 'Cargo.toml') || '';
   const compose = ['docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml'].map((f) => read(dir, f) || '').join('\n').toLowerCase();
   const envExample = (read(dir, '.env.example') || '').toLowerCase();
@@ -145,15 +148,39 @@ export function detectProject(dir) {
     }
   }
 
-  // JVM: Spring / Kotlin
+  // JVM: Java / Kotlin / Spring / Android
   if (gradle.trim()) {
     stacks.add('jvm');
     if (gradle.includes('spring-boot') || gradle.includes('org.springframework')) stacks.add('spring');
     if (gradle.includes('kotlin')) stacks.add('kotlin');
-    const gw = exists(dir, 'gradlew') ? './gradlew' : exists(dir, 'pom.xml') ? 'mvn' : 'gradle';
-    commands.test = gw === 'mvn' ? 'mvn test' : `${gw} test`;
+    const android = /com\.android\.(application|library)|plugins\.android\.|^\s*android\s*\{/m.test(gradle) ||
+      exists(dir, 'app/src/main/AndroidManifest.xml') || exists(dir, 'src/main/AndroidManifest.xml');
+    if (android) stacks.add('android');
+    const javaPlugin = /id\s*\(?\s*['"]java(-library)?['"]|apply plugin:\s*['"]java|^\s*java(-library)?\s*$/m.test(gradle);
+    if (exists(dir, 'pom.xml') || javaPlugin || exists(dir, 'src/main/java') || exists(dir, 'app/src/main/java')) stacks.add('java');
+    const maven = exists(dir, 'pom.xml') && !exists(dir, 'build.gradle') && !exists(dir, 'build.gradle.kts');
+    const gw = maven ? (exists(dir, 'mvnw') ? './mvnw' : 'mvn') : exists(dir, 'gradlew') ? './gradlew' : 'gradle';
+    commands.test = `${gw} test`;
     allow.add(commands.test);
-    if (gw !== 'mvn') allow.add(`${gw} build`);
+    if (maven) allow.add(`${gw} verify`);
+    else {
+      allow.add(`${gw} build`);
+      if (android) {
+        commands.lint = `${gw} lint`;
+        ['lint', 'assembleDebug', 'testDebugUnitTest'].forEach((t) => allow.add(`${gw} ${t}`));
+      }
+    }
+  }
+
+  // Flutter / Dart
+  if (pubspec) {
+    stacks.add('dart');
+    const flutter = /^\s*flutter\s*:/m.test(pubspec) || /sdk:\s*flutter\b/.test(pubspec);
+    if (flutter) stacks.add('flutter');
+    const tool = flutter ? 'flutter' : 'dart';
+    commands.test = `${tool} test`;
+    commands.lint = `${tool} analyze`;
+    [`${tool} test`, `${tool} analyze`, 'dart format', 'dart test', 'dart analyze'].forEach((c) => allow.add(c));
   }
 
   // Rust
@@ -171,7 +198,7 @@ export function detectProject(dir) {
   if (/mysql|mariadb|mysql2/.test(dbText)) stacks.add('mysql');
 
   // Infraestructura y organización
-  if (exists(dir, 'Dockerfile') || compose) stacks.add('docker');
+  if (exists(dir, 'Dockerfile') || compose.trim()) stacks.add('docker');
   if (exists(dir, '.git')) stacks.add('git');
   if (exists(dir, 'pnpm-workspace.yaml') || exists(dir, 'nx.json') || exists(dir, 'turbo.json') || exists(dir, 'lerna.json')) stacks.add('monorepo');
   if (countDockerfiles(dir) >= 2) stacks.add('microservices');

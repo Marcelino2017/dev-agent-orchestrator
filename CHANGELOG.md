@@ -7,6 +7,19 @@ Quien tenga el orquestador instalado actualiza con:
 npx -y github:Marcelino2017/dev-agent-orchestrator#vX.Y.Z update
 ```
 
+## Sin publicar
+
+### Añadido
+- Soporte para proyectos **Android**, **Java** y **Flutter/Dart**: el orquestador los detecta (incluido el módulo `app/` de Android y los wrappers `gradlew`/`mvnw`), fija sus comandos de prueba y lint (`./gradlew test`, `./gradlew lint`, `./mvnw test`, `flutter test`, `flutter analyze`) y los permite sin confirmación.
+- Skills nuevas `stack-java` (Java y Kotlin en la JVM), `stack-android` y `stack-flutter`.
+- La puerta de finalización reconoce `./gradlew testDebugUnitTest`, `gradlew.bat test`, `connectedAndroidTest`, `flutter test` y `dart test`.
+
+### Cambiado
+- `stack-spring-kotlin` se instala solo en proyectos Spring; un proyecto Kotlin sin Spring (por ejemplo, una app Android) recibe `stack-java`.
+
+### Corregido
+- Todos los proyectos se detectaban como Docker aunque no tuvieran `Dockerfile` ni `compose`, y se les instalaba `infra-docker` sin necesidad. Ahora Docker solo se detecta cuando existe uno de esos archivos.
+
 ## 0.4.0 — 2026-12-10
 
 ### Añadido

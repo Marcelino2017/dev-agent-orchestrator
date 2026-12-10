@@ -95,10 +95,10 @@ At every step the **guard** checks commands and files before they run, caps how 
 Three **cost profiles** adjust everything at once: `ahorro` (savings), `equilibrado` (balanced, the default) and `calidad` (quality). Each agent can also be changed by hand. See [docs/model-strategy.md](docs/model-strategy.md).
 
 <details>
-<summary>Included skills (20)</summary>
+<summary>Included skills (23)</summary>
 
 - **Core:** `orchestrate`, `token-economy`, `clean-code-standards`, `orchestrator-status`, `commit-standard`, `browser-testing`.
-- **Per detected stack:** Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Spring/Kotlin, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservices and monorepos.
+- **Per detected stack:** Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Java/Kotlin, Spring, Android, Flutter/Dart, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservices and monorepos.
 
 Only your stack's skills are installed; `--all-skills` installs them all.
 

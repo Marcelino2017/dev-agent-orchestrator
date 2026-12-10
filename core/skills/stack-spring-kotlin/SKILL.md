@@ -1,6 +1,6 @@
 ---
 name: stack-spring-kotlin
-description: Convenciones para Java/Kotlin con Spring Boot: inyección por constructor, transacciones, DTOs, Flyway/Liquibase, null-safety y pruebas. Úsala al tocar código Spring o Kotlin.
+description: Convenciones para Spring Boot con Java o Kotlin: inyección por constructor, transacciones, DTOs, Flyway/Liquibase, null-safety y pruebas. Úsala al tocar código Spring.
 ---
 Revisa `build.gradle(.kts)`/`pom.xml` (versión de Spring Boot, Kotlin/Java) y la estructura de paquetes existente.
 

@@ -95,10 +95,10 @@ En cada paso, el **guardián** revisa los comandos y archivos antes de que se ej
 Tres **perfiles de coste** ajustan todo de una vez: `ahorro`, `equilibrado` (por defecto) y `calidad`. Cada agente se puede cambiar a mano. Ver [docs/model-strategy.md](docs/model-strategy.md).
 
 <details>
-<summary>Skills incluidas (20)</summary>
+<summary>Skills incluidas (23)</summary>
 
 - **Núcleo:** `orchestrate`, `token-economy`, `clean-code-standards`, `orchestrator-status`, `commit-standard`, `browser-testing`.
-- **Según el stack detectado:** Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Spring/Kotlin, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservicios y monorepos.
+- **Según el stack detectado:** Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Java/Kotlin, Spring, Android, Flutter/Dart, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservicios y monorepos.
 
 Se instalan solo las de tu stack; `--all-skills` instala todas.
 

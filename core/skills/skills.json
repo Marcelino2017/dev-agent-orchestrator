@@ -1,5 +1,5 @@
 {
-  "core": ["orchestrate", "token-economy", "clean-code-standards", "orchestrator-status", "commit-standard"],
+  "core": ["orchestrate", "token-economy", "clean-code-standards", "orchestrator-status", "commit-standard", "browser-testing"],
   "stacks": {
     "laravel": ["stack-laravel"],
     "node": ["stack-node-ts"],

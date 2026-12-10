@@ -23,6 +23,8 @@ Archivo: `.claude/orchestrator/orchestrator.config.json` (tuyo; `update` nunca p
 | `updates.check` | `true` | Avisa al iniciar sesión si hay una versión nueva publicada (como mucho una vez al día). Nunca actualiza sola |
 | `updates.repo` | `Marcelino2017/dev-agent-orchestrator` | Repositorio de GitHub cuyas etiquetas `vX.Y.Z` se consultan |
 | `updates.intervalHours` | `24` | Cada cuántas horas se vuelve a consultar GitHub |
+| `browser.escalateTo` | `balanced` | Nivel con el que se repite una prueba de navegador si `browser-tester` responde `ESCALAR` ([browser-testing.md](browser-testing.md)) |
+| `browser.maxActions` | `30` | Presupuesto orientativo de acciones por prueba en el navegador |
 
 Tras editar a mano modelos, agentes o skills: `orchestrator update`.
 

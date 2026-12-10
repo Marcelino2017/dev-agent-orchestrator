@@ -12,6 +12,11 @@ const QUESTION = /^(que|como|por que|porque|cual|cuales|cuando|donde|quien|expli
 const COMMIT_INTENT = /\b((haz|hacer|hagamos|crea|crear|prepara|preparar|genera|generar|realiza|realizar|redacta|redactar) (el |un |los |unos |mis |estos |nuestros )?(nuevos? )?commits?|comitea\w*|commitea\w*|comiteo|guarda (los |mis |estos )?cambios|deja (el trabajo|los cambios) listos?)\b|^commits?\b.{0,40}$/;
 const COMMIT_BLOCK = /\b(revierte|deshaz|reset|revert|amend|rebase|cherry.?pick|squash|fusiona|merge|push)\b/;
 
+// Uso del navegador: probar/validar en pantalla o consultar un sitio. Lo hace el agente barato "browser-tester".
+const BROWSER_INTENT = /\b(navegador|browser|e2e|end.to.end|playwright|cypress|selenium)\b|\b(prueba\w*|valida\w*|verifica\w*|comprueba\w*|revisa\w*|busca\w*|abre|abrir|entra\w*|navega\w*|test\w*|check)\b[^.;\n]{0,60}?(\ben (la|una) (web|pagina|pantalla)\b|\ben el sitio\b|\blocalhost\b|https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(com|co|net|org|io|app|dev)\b)/;
+// verbos genéricos que no convierten una petición de navegador en una tarea de desarrollo
+const GENERIC_ACTION = /^(haz|hacer|necesito|quiero que|make|need)$/;
+
 const FLAGS = {
   security: /\b(auth\w*|login|password|contrasena|token|jwt|oauth|xss|csrf|sql injection|inyeccion|vulnerab\w*|permiso\w*|cifrad\w*|encrypt\w*|secret\w*|sanitiz\w*|cors|rbac|roles?)\b/,
   db: /\b(migracion\w*|migration\w*|schema|esquema|query|queries|consulta\w*|indice\w*|index\w*|postgres\w*|mysql|mariadb|sql|eloquent|orm|base de datos|database|tabla|seeder|transaccion\w*)\b/,
@@ -104,7 +109,8 @@ export function classify(prompt, opts = {}) {
   let commitAlso = false;
   if (commitMatch) {
     // ¿solo commit, o una tarea de desarrollo y además el commit?
-    if (ACTION.test(text.replace(commitMatch[0], ' '))) commitAlso = true;
+    const rest = text.replace(commitMatch[0], ' ');
+    if (ACTION.test(rest) || (!QUESTION.test(text.replace(/^[¿¡\s]+/, "")) && BROWSER_INTENT.test(rest))) commitAlso = true;
     else {
       out.flags = ['commit'];
       out.commitOnly = true;
@@ -113,6 +119,25 @@ export function classify(prompt, opts = {}) {
         out.tier = 'standard';
         out.route = ['committer'];
       } else out.tier = 'trivial'; // sin agente: lo hace el hilo principal con la skill, sin subagentes
+      return out;
+    }
+  }
+
+  // ¿usar el navegador? solo eso (consulta o prueba) o además una tarea de desarrollo
+  const browserMatch = QUESTION.test(text.replace(/^[¿¡\s]+/, "")) ? null : BROWSER_INTENT.exec(text); // "¿qué navegador…?" es una consulta
+  let browserAlso = false;
+  if (browserMatch) {
+    const devActions = (text.replace(browserMatch[0], ' ').match(new RegExp(ACTION.source, 'g')) || []).filter((w) => !GENERIC_ACTION.test(w));
+    if (devActions.length) browserAlso = true;
+    else {
+      out.flags = ['browser'];
+      out.browserOnly = true;
+      out.reason = 'prueba o consulta en el navegador';
+      if (!disabled.has('browser-tester')) {
+        out.tier = 'standard';
+        out.route = ['browser-tester'];
+      } else out.tier = 'trivial'; // sin agente: lo hace el hilo principal con la skill browser-testing
+      if (commitAlso && !disabled.has('committer')) out.route.push('committer');
       return out;
     }
   }
@@ -155,6 +180,14 @@ export function classify(prompt, opts = {}) {
   if (matches.length) {
     out.route = applyTriggers(out.route, matches);
     out.matched = matches;
+  }
+  if (browserAlso) {
+    // tras implementar (y las pruebas unitarias), validar en el navegador
+    out.flags = [...out.flags, 'browser'];
+    if (!disabled.has('browser-tester') && !out.route.includes('browser-tester')) {
+      const t = out.route.indexOf('tester');
+      out.route.splice(t >= 0 ? t + 1 : out.route.length, 0, 'browser-tester');
+    }
   }
   if (commitAlso) {
     out.flags = [...out.flags, 'commit'];

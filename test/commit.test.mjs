@@ -222,7 +222,7 @@ test('modelo barato también sin delegar: la skill y el agente siguen al nivel d
     // el agente es de solo lectura para git y el orquestador puede delegarle
     const agent = read(p(dir, '.claude/agents/committer.md'));
     assert.match(agent, /Prohibido `git add`, `commit`, `push`/);
-    assert.match(read(p(dir, '.claude/agents/orchestrator.md')), /Agent\(.*committer\)/);
+    assert.match(read(p(dir, '.claude/agents/orchestrator.md')), /Agent\([^)]*committer/);
     assert.match(readJ(p(dir, '.claude/orchestrator/orchestrator.config.json')).models.agents.committer, /haiku|economy/);
   } finally {
     cleanup(dir);

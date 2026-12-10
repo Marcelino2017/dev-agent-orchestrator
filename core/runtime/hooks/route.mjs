@@ -46,9 +46,20 @@ run(() => {
     addContext('UserPromptSubmit', `[orquestador] Clasificación: commit. Usa la skill commit-standard. ${via} Muestra al usuario los archivos y el mensaje y NO ejecutes git add ni git commit hasta que los apruebe. Sin git push.`.slice(0, lim.contextInjectionMaxChars ?? 900));
     return;
   }
+  const browserCfg = cfg.browser || {};
+  const escalate = (cfg.models && cfg.models.tiers && cfg.models.tiers[browserCfg.escalateTo || 'balanced']) || browserCfg.escalateTo || 'sonnet';
+  const browserNote = result.route.includes('browser-tester')
+    ? `Navegador: delega en el subagente browser-tester (modelo ${resolveModel(cfg, 'browser-tester')}) con la URL, qué comprobar o qué datos traer; no abras el navegador ni tomes capturas tú. Si responde ESCALAR, repite una vez con model: ${escalate}. Presupuesto ~${browserCfg.maxActions ?? 30} acciones.`
+    : 'Navegador: sigue tú la skill browser-testing con un modelo barato (texto antes que capturas, acciones agrupadas, parar ante bloqueos).';
+  if (result.browserOnly) {
+    const extra = result.route.includes('committer') ? ' Después, el commit con la skill commit-standard: muestra archivos y mensaje y espera la aprobación.' : '';
+    addContext('UserPromptSubmit', `[orquestador] Clasificación: navegador. Usa la skill browser-testing. ${browserNote} Sin iniciar sesión en cuentas reales, sin compras ni formularios ajenos.${extra}`.slice(0, lim.contextInjectionMaxChars ?? 900));
+    return;
+  }
   const autonomy = (cfg.autonomy && cfg.autonomy.level) || 'full';
   const parts = [`[orquestador] Clasificación: ${result.tier}. Ruta sugerida: ${describeRoute(result)}.`];
   if (result.flags.length) parts.push(`Especialidades implicadas: ${result.flags.join(', ')}.`);
+  if (result.flags.includes('browser')) parts.push(`Al final, validar en el navegador. ${browserNote}`);
   if (result.flags.includes('commit')) parts.push('Al terminar, el commit va con la skill commit-standard (analiza el subagente committer): muestra archivos y mensaje y no ejecutes git add ni git commit hasta que el usuario apruebe.');
   if (result.matched.length) parts.push(`Agentes especializados para esta solicitud (delegar en ellos): ${result.matched.map((m) => `${m.agent} (por "${m.keyword}")`).join(', ')}.`);
   if (result.tier !== 'trivial') {

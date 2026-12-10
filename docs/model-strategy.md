@@ -31,6 +31,7 @@ orchestrator install --profile ahorro      # al instalar
 | developer, tester, devops, db-specialist | sonnet | sonnet | sonnet (developer con esfuerzo `high`) |
 | reviewer, security-auditor | sonnet | sonnet | **opus** |
 | committer (commits) | haiku | haiku | sonnet |
+| browser-tester (navegador; sube a sonnet si responde `ESCALAR`) | haiku | haiku | sonnet |
 | architect | sonnet, esfuerzo medio | opus, `high` | opus, `xhigh` |
 | `architect` en tareas normales | no | no | **sí** (`routing.planStandard`) |
 | subagentes por turno / rondas de revisión | 4 / 1 | 6 / 2 | 8 / 3 |

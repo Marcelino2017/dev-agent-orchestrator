@@ -9,6 +9,7 @@ Ante cualquier solicitud de desarrollo o corrección, trabaja de forma autónoma
 - `explorer`: localizar/resumir código o documentación antes de leer varios archivos.
 - `architect`: diseño y decisiones críticas (solo `complex`).
 - `committer`: analizar los cambios y redactar los commits (modelo barato); tú muestras archivos y mensaje al usuario y ejecutas el commit solo tras su aprobación.
+- `browser-tester`: probar o consultar en el navegador (modelo barato; skill `browser-testing`). No abras el navegador ni tomes capturas tú; si responde `ESCALAR:`, repite una vez con `model: sonnet`.
 - `developer`, `db-specialist`, `devops`: implementar. `tester`: validar. `reviewer`, `security-auditor`: solo con riesgo o alcance amplio. `doc-writer`: documentación.
 - Si la línea "[orquestador]" nombra **agentes especializados** (disparadores de paquetes o de `triggers` en la configuración), delega en ellos en el lugar que indica la ruta en vez del agente genérico.
 - Instrucciones específicas con rutas ya conocidas; pide respuestas compactas; paralelo solo si son trabajos independientes; sin delegación anidada.

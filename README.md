@@ -32,8 +32,8 @@ Para subir uno propio: `node bin/orchestrator.mjs new mi-agente --kind agent|orc
 
 ## Qué instala (solo dentro del proyecto)
 
-- **10 subagentes** (`explorer`, `architect`, `developer`, `db-specialist`, `tester`, `reviewer`, `security-auditor`, `devops`, `doc-writer`, `committer`) + `orchestrator` opcional (`claude --agent orchestrator`).
-- **Skills**: núcleo (`orchestrate`, `token-economy`, `clean-code-standards`, `orchestrator-status`, `commit-standard`) y las de tu stack detectado: Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Spring/Kotlin, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservicios y monorepos.
+- **11 subagentes** (`explorer`, `architect`, `developer`, `db-specialist`, `tester`, `reviewer`, `security-auditor`, `devops`, `doc-writer`, `committer`, `browser-tester`) + `orchestrator` opcional (`claude --agent orchestrator`).
+- **Skills**: núcleo (`orchestrate`, `token-economy`, `clean-code-standards`, `orchestrator-status`, `commit-standard`, `browser-testing`) y las de tu stack detectado: Laravel/PHP, Node/TypeScript, Vue, React, Django, Rails, Spring/Kotlin, Rust, PostgreSQL, MySQL/MariaDB, Docker, Git, microservicios y monorepos.
 - **Hooks**: perfil del proyecto al iniciar, clasificación por solicitud, guardián de seguridad/límites, puerta de finalización (exige pruebas si se editó código) y registro de tokens.
 - **Un bloque en `CLAUDE.md`** con el flujo, la economía de tokens, los estándares y las prohibiciones (sin firmas ni referencias a IA en código, commits, PR ni documentación).
 - **Permisos**: ediciones sin fricción, pruebas/lint permitidos, push/despliegues con confirmación, secretos bloqueados.
@@ -78,6 +78,7 @@ Más ejemplos en [examples/usage.md](examples/usage.md).
 | Instalar, actualizar, desinstalar | [docs/installation.md](docs/installation.md) |
 | Configuración | [docs/configuration.md](docs/configuration.md) |
 | Estándar de commits (agrupados por tarea, con aprobación) | [docs/commit-standard.md](docs/commit-standard.md) |
+| Pruebas en el navegador con pocos tokens | [docs/browser-testing.md](docs/browser-testing.md) |
 | Registro: instalar y publicar agentes/orquestadores | [docs/registry.md](docs/registry.md) |
 | Publicar versiones y cómo se enteran los usuarios | [docs/releasing.md](docs/releasing.md) · [CHANGELOG.md](CHANGELOG.md) |
 | Crear agentes / skills | [docs/creating-agents.md](docs/creating-agents.md) · [docs/creating-skills.md](docs/creating-skills.md) |

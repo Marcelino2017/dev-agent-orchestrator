@@ -25,6 +25,7 @@
       "devops": "balanced",
       "doc-writer": "economy",
       "committer": "economy",
+      "browser-tester": "economy",
       "orchestrator": "balanced"
     }
   },
@@ -54,6 +55,10 @@
     "maxHeader": 72,
     "maxFilesWarn": 15,
     "requireStagedMatch": true
+  },
+  "browser": {
+    "escalateTo": "balanced",
+    "maxActions": 30
   },
   "completion": {
     "requireTests": true,

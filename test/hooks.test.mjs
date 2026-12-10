@@ -38,7 +38,8 @@ test('UserPromptSubmit: consultas no inyectan nada; tareas sí', () => {
     const ctx = task.json.hookSpecificOutput.additionalContext;
     assert.match(ctx, /Clasificación: standard/);
     assert.match(ctx, /developer/);
-    assert.match(ctx, /Autonomía total/);
+    assert.match(ctx, /Autonomía: resolver sin pedir confirmación salvo/);
+    assert.match(ctx, /falla dos veces/);
     assert.ok(ctx.length <= 900);
     assert.ok(fs.existsSync(path.join(dir, '.claude/orchestrator/state/turn.json')));
   } finally {

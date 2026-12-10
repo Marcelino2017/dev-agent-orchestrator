@@ -7,6 +7,7 @@ import { readStdinJson, projectDir, loadConfig, isEnabled, orchDir, stateDir, re
 import { updateSettings, isStale, updateNotice, installedVersion } from '../lib/updates.mjs';
 import { getProfile } from '../lib/detect.mjs';
 import { resolveModel } from '../lib/models.mjs';
+import { trackedSecrets } from '../lib/git-state.mjs';
 
 run(() => {
   const input = readStdinJson();
@@ -32,6 +33,11 @@ run(() => {
     `Subagentes disponibles (modelo): ${agents}.`,
     `Límites: máx. ${lim.maxSubagentsPerTurn ?? 6} subagentes por turno, sin delegación anidada${lim.maxSessionTokens ? `, presupuesto de sesión ${lim.maxSessionTokens} tokens` : ''}.`
   ];
+  const secrets = (cfg.guard || {}).detectSecrets === false ? [] : trackedSecrets(proj);
+  if (secrets.length) {
+    const list = secrets.slice(0, 3).join(', ') + (secrets.length > 3 ? ` y ${secrets.length - 3} más` : '');
+    lines.push(`AVISO DE SEGURIDAD: hay archivos con posibles secretos versionados en git (${list}). Díselo al usuario al empezar: conviene sacarlos del repositorio (git rm --cached), añadirlos a .gitignore y rotar las claves. No los leas.`);
+  }
   const notice = checkUpdates(proj, cfg);
   if (notice) lines.push(notice);
   addContext('SessionStart', lines.join(' '));

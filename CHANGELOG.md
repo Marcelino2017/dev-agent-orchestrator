@@ -13,6 +13,11 @@ npx -y github:Marcelino2017/dev-agent-orchestrator#vX.Y.Z update
 - Soporte para proyectos **Android**, **Java** y **Flutter/Dart**: el orquestador los detecta (incluido el módulo `app/` de Android y los wrappers `gradlew`/`mvnw`), fija sus comandos de prueba y lint (`./gradlew test`, `./gradlew lint`, `./mvnw test`, `flutter test`, `flutter analyze`) y los permite sin confirmación.
 - Skills nuevas `stack-java` (Java y Kotlin en la JVM), `stack-android` y `stack-flutter`.
 - La puerta de finalización reconoce `./gradlew testDebugUnitTest`, `gradlew.bat test`, `connectedAndroidTest`, `flutter test` y `dart test`.
+- **Consulta antes de cambios con riesgo**: el orquestador y los agentes piden confirmación antes de tocar archivos críticos, cambiar APIs, contratos o esquemas, hacer algo irreversible o avanzar con dudas, explicando qué cambian, qué puede afectar y alternativas más seguras. Los subagentes responden `CONSULTA:` y el hilo principal lo traslada al usuario. Al final pueden sugerir mejoras sin aplicarlas.
+- El guardián pide confirmación al escribir archivos críticos (`guard.confirmCriticalChanges`, ampliable con `guard.criticalPaths`), ante cualquier `DELETE`, `UPDATE` sin `WHERE`, reversiones de migraciones y reinicios de base de datos, y al añadir o quitar dependencias.
+- **Git y trabajo del usuario**: aviso en cada tarea de la rama protegida (`main`/`master`) y de los cambios sin guardar; confirmación en el primer cambio de archivos de la sesión en una rama protegida (`git.protectedBranches`, `git.confirmOnProtectedBranch`); confirmación para descartar cambios (`git checkout --`, `git restore`), `merge`, `rebase`, `cherry-pick`, `commit --amend` y comandos contra producción.
+- **Secretos**: aviso al abrir la sesión si hay secretos versionados en git y confirmación al escribir claves o tokens con formato reconocible (`guard.detectSecrets`).
+- **Forma de trabajar**: plan corto con aprobación en tareas grandes (`autonomy.planApproval`), parar y consultar si algo falla dos veces, y resumen final con cambios, archivos, verificación y pendientes.
 
 ### Cambiado
 - `stack-spring-kotlin` se instala solo en proyectos Spring; un proyecto Kotlin sin Spring (por ejemplo, una app Android) recibe `stack-java`.

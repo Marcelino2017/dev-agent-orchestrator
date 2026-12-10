@@ -8,6 +8,7 @@ import { readStdinJson, projectDir, loadConfig, isEnabled, orchDir, stateDir, ad
 import { classify, describeRoute } from '../lib/classify.mjs';
 import { getProfile } from '../lib/detect.mjs';
 import { resolveModel } from '../lib/models.mjs';
+import { currentBranch, dirtyCount, isProtectedBranch } from '../lib/git-state.mjs';
 
 run(() => {
   const input = readStdinJson();
@@ -58,6 +59,8 @@ run(() => {
   }
   const autonomy = (cfg.autonomy && cfg.autonomy.level) || 'full';
   const parts = [`[orquestador] Clasificación: ${result.tier}. Ruta sugerida: ${describeRoute(result)}.`];
+  const gitNote = gitState(proj, cfg);
+  if (gitNote) parts.push(gitNote);
   if (result.flags.length) parts.push(`Especialidades implicadas: ${result.flags.join(', ')}.`);
   if (result.flags.includes('browser')) parts.push(`Al final, validar en el navegador. ${browserNote}`);
   if (result.flags.includes('commit')) parts.push('Al terminar, el commit va con la skill commit-standard (analiza el subagente committer): muestra archivos y mensaje y no ejecutes git add ni git commit hasta que el usuario apruebe.');
@@ -65,12 +68,27 @@ run(() => {
   if (result.tier !== 'trivial') {
     parts.push(
       autonomy === 'full'
-        ? 'Autonomía total: resolver sin pedir confirmación; preguntar solo ante acciones destructivas, irreversibles o información imposible de inferir.'
+        ? 'Autonomía: resolver sin pedir confirmación salvo los casos de Seguridad y consulta (archivos críticos, datos, irreversibles, dudas de alcance).'
         : 'Autonomía guiada: preguntar ante ambigüedades de producto antes de implementar.'
     );
+    if (result.tier === 'complex' && (cfg.autonomy || {}).planApproval !== false) {
+      parts.push('Tarea grande: presenta primero un plan corto (pasos, archivos, riesgos y cómo revertir) y espera la aprobación del usuario antes de implementar.');
+    }
+    parts.push('Si algo falla dos veces, para, explica el problema y consulta.');
     if (profile.commands && profile.commands.test) parts.push(`Validar con: ${profile.commands.test}.`);
     parts.push(`Máx. ${lim.maxSubagentsPerTurn ?? 6} subagentes en este turno.`);
   }
   const max = lim.contextInjectionMaxChars ?? 900;
   addContext('UserPromptSubmit', parts.join(' ').slice(0, max));
 });
+
+/** Rama y cambios sin guardar: avisa antes de tocar una rama protegida y protege el trabajo del usuario. */
+function gitState(proj, cfg) {
+  const branch = currentBranch(proj);
+  if (!branch) return '';
+  const dirty = dirtyCount(proj);
+  const notes = [];
+  if (isProtectedBranch(cfg, branch)) notes.push(`Estás en la rama protegida "${branch}": antes de cambiar código, avisa al usuario y ofrécele trabajar en una rama nueva.`);
+  if (dirty) notes.push(`Hay ${dirty} archivo(s) con cambios sin guardar: no los sobrescribas ni descartes sin preguntar.`);
+  return notes.join(' ');
+}

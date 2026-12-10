@@ -5,7 +5,10 @@ Archivo: `.claude/orchestrator/orchestrator.config.json` (tuyo; `update` nunca p
 | Clave | Por defecto | Descripción |
 |---|---|---|
 | `enabled` | `true` | `false` vuelve inertes los hooks (usa `orchestrator disable` para además retirar el bloque de CLAUDE.md) |
-| `autonomy.level` | `full` | `full`: resolver sin confirmar salvo acciones destructivas. `guided`: preguntar ante ambigüedades; además el instalador no fija `acceptEdits` |
+| `autonomy.level` | `full` | `full`: resolver sin confirmar salvo los casos de consulta ([security.md](security.md#consulta-antes-de-cambios-con-riesgo)). `guided`: preguntar también ante ambigüedades; además el instalador no fija `acceptEdits` |
+| `autonomy.planApproval` | `true` | En tareas `complex`, presentar un plan corto y esperar la aprobación antes de implementar |
+| `git.protectedBranches` | `["main", "master"]` | Ramas en las que se avisa antes de cambiar código |
+| `git.confirmOnProtectedBranch` | `true` | Pide confirmación en el primer cambio de archivos de cada sesión en una rama protegida |
 | `models.tiers` | economy=haiku, balanced=sonnet, premium=opus | Alias o IDs completos (`claude-opus-5-5`) |
 | `models.agents.<agente>` | ver defaults | Un nivel (`premium`) o un valor literal (`opus`, `inherit`) |
 | `effort.<agente>` | `architect: high` | `low`, `medium`, `high`, `xhigh`, `max` (según modelo) |
@@ -18,6 +21,9 @@ Archivo: `.claude/orchestrator/orchestrator.config.json` (tuyo; `update` nunca p
 | `skills.disabled` / `skills.extra` | `[]` | Quitar o añadir skills sobre las detectadas |
 | `guard.allowOutsideProject` / `allowedPaths` | `false` / `[]` | Excepciones a la regla de rutas |
 | `guard.extraAskPatterns` | `[]` | Regex adicionales que piden confirmación en Bash |
+| `guard.confirmCriticalChanges` | `true` | Pide confirmación antes de escribir archivos críticos: configuración, `.env`, dependencias, CI/CD, despliegue, migraciones, autenticación o permisos ([security.md](security.md#consulta-antes-de-cambios-con-riesgo)) |
+| `guard.detectSecrets` | `true` | Avisa al abrir la sesión si hay secretos versionados en git y pide confirmación al escribir claves o tokens con formato reconocible |
+| `guard.criticalPaths` | `[]` | Regex adicionales (sobre la ruta relativa al proyecto) de archivos que también requieren confirmación |
 | `guard.blockAiMarks` | `true` | Bloquea marcas de agua de IA: trailers `Co-Authored-By` de una IA, "Generated with …", enlaces de atribución y frases como "generado por <IA>" en commits, PR y código escrito. También fija `includeCoAuthoredBy: false` en `settings.json` |
 | `ledger.enabled` | `true` | Registro de consumo |
 | `updates.check` | `true` | Avisa al iniciar sesión si hay una versión nueva publicada (como mucho una vez al día). Nunca actualiza sola |

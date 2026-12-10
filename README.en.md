@@ -26,7 +26,7 @@ It is installed **per project**, never globally. It also ships a **registry** of
 | | |
 |---|---|
 | **Saves tokens** | A local classifier picks the route without calling any model. Mechanical tasks go to haiku, implementation to sonnet and only complex design to opus. |
-| **Works on its own, within limits** | It gets things done without constant confirmations, while a guard blocks secrets, destructive commands and unauthorized deployments. |
+| **Works on its own, within limits** | It gets things done without constant confirmations, but asks you before risky changes (critical files, data, dependencies, the `main` branch), and a guard blocks secrets, destructive commands and unauthorized deployments. |
 | **Doesn't finish without testing** | If code was edited and the tests weren't run, it notices and asks to run them before wrapping up. |
 | **Clean commits and PRs** | Commits grouped by task, your approval before `git add`, and no AI watermarks. |
 | **Reversible, zero dependencies** | Node.js only. `uninstall` leaves `settings.json` and `CLAUDE.md` as they were. |
@@ -135,7 +135,8 @@ Everything lives in `.claude/orchestrator/orchestrator.config.json`, inside your
   "models": { "agents": { "architect": "premium", "browser-tester": "economy" } },
   "limits": { "maxSubagentsPerTurn": 6, "maxSessionTokens": 0 },
   "completion": { "requireTests": true },
-  "guard": { "blockAiMarks": true },
+  "guard": { "blockAiMarks": true, "confirmCriticalChanges": true, "detectSecrets": true },
+  "git": { "protectedBranches": ["main", "master"], "confirmOnProtectedBranch": true },
   "updates": { "check": true }
 }
 ```
@@ -165,9 +166,13 @@ How to publish your own: [docs/registry.md](docs/registry.md).
 
 ## Security
 
-Autonomy means fewer interruptions, not fewer controls. The guard blocks reading secrets, destructive commands, global configuration changes and AI watermarks. It also asks for confirmation before pushes and deployments.
+Autonomy means fewer interruptions, not fewer controls.
 
-Details and limitations in [docs/security.en.md](docs/security.en.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+| Always blocked | Asks you first | Warns you |
+|---|---|---|
+| Reading or committing secrets (`.env`, keys) · `rm -rf` outside the project · remote scripts (`curl \| bash`) · global configuration changes · AI watermarks | Critical files (configuration, dependencies, CI/CD, migrations, authentication) · deleting or modifying data · adding dependencies · discarding uncommitted changes · push, merge, rebase and deployments · production · first change on `main`/`master` · large tasks (plan) | Current branch and uncommitted changes · secrets committed to git · keys or tokens written into code · what to do if something fails twice |
+
+When it asks, it explains what it wants to change and why, what may be affected and safer alternatives. Details and limitations in [docs/security.en.md](docs/security.en.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Documentation
 

@@ -6,7 +6,12 @@
     "planStandard": false
   },
   "autonomy": {
-    "level": "full"
+    "level": "full",
+    "planApproval": true
+  },
+  "git": {
+    "protectedBranches": ["main", "master"],
+    "confirmOnProtectedBranch": true
   },
   "models": {
     "tiers": {
@@ -68,7 +73,10 @@
     "allowOutsideProject": false,
     "allowedPaths": [],
     "extraAskPatterns": [],
-    "blockAiMarks": true
+    "blockAiMarks": true,
+    "confirmCriticalChanges": true,
+    "detectSecrets": true,
+    "criticalPaths": []
   },
   "ledger": {
     "enabled": true

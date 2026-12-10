@@ -5,8 +5,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { readStdinJson, projectDir, loadConfig, isEnabled, stateDir, readJsonSafe, decide, run } from '../lib/common.mjs';
-import { evaluateBash, evaluatePath } from '../lib/guard-rules.mjs';
+import { readStdinJson, projectDir, loadConfig, isEnabled, stateDir, readJsonSafe, writeJsonSafe, decide, run } from '../lib/common.mjs';
+import { evaluateBash, evaluatePath, findSecret, isInside } from '../lib/guard-rules.mjs';
+import { currentBranch, dirtyCount, isProtectedBranch } from '../lib/git-state.mjs';
 import { sessionTotal } from '../lib/ledger.mjs';
 import { noteTool } from '../lib/completion.mjs';
 import { getProfile } from '../lib/detect.mjs';
@@ -60,7 +61,7 @@ run(() => {
   const tool = input.tool_name;
   const ti = input.tool_input || {};
   const guardCfg = cfg.guard || {};
-  const ctx = { project: proj, cwd: input.cwd || proj, allowOutside: !!guardCfg.allowOutsideProject, allowedPaths: guardCfg.allowedPaths || [] };
+  const ctx = { project: proj, cwd: input.cwd || proj, allowOutside: !!guardCfg.allowOutsideProject, allowedPaths: guardCfg.allowedPaths || [], confirmCritical: guardCfg.confirmCriticalChanges !== false, criticalPaths: guardCfg.criticalPaths || [] };
 
   if (SPAWN_TOOLS.has(tool)) {
     const reason = checkSpawn(proj, cfg, input);
@@ -82,6 +83,12 @@ run(() => {
     }
   } else if (FILE_TOOLS.has(tool)) {
     verdict = evaluatePath(tool, ti.file_path || ti.notebook_path || ti.path, ctx);
+    if (!verdict.decision && tool !== 'Read') verdict = protectedBranchCheck(proj, cfg, input, ti.file_path || ti.notebook_path || ti.path);
+  }
+  // secretos escritos en el código (claves privadas, tokens con formato conocido)
+  if (verdict.decision !== 'deny' && FILE_TOOLS.has(tool) && tool !== 'Read' && guardCfg.detectSecrets !== false) {
+    const secret = findSecret(addedText(tool, ti));
+    if (secret) verdict = { decision: 'ask', reason: `${verdict.decision === 'ask' ? `${verdict.reason} Además: el texto` : 'El texto'} que se va a escribir parece contener un secreto real (${secret}). No pongas claves ni tokens en el código ni en git: usa variables de entorno. Confirma solo si es un valor de prueba.` };
   }
   // sin marcas de agua de IA en commits, PR ni código (guard.blockAiMarks)
   if (verdict.decision !== 'deny' && guardCfg.blockAiMarks !== false) {
@@ -114,3 +121,26 @@ run(() => {
     }
   }
 });
+
+/**
+ * Primera escritura de la sesión en una rama protegida (main/master): se confirma una vez, para que el usuario
+ * sepa en qué rama se trabaja y pueda pedir una rama nueva. Las rutas internas de .claude/ no cuentan.
+ */
+function protectedBranchCheck(proj, cfg, input, filePath) {
+  const g = cfg.git || {};
+  if (g.confirmOnProtectedBranch === false || !filePath) return { decision: null };
+  const abs = path.resolve(input.cwd || proj, filePath);
+  if (!isInside(proj, abs) || /(^|[\\/])\.claude[\\/]/.test(path.relative(proj, abs))) return { decision: null };
+  const branch = currentBranch(proj);
+  if (!isProtectedBranch(cfg, branch)) return { decision: null };
+  const ackFile = path.join(stateDir(proj), 'branch-ack.json');
+  const ack = readJsonSafe(ackFile, {});
+  const session = input.session_id || '';
+  if (ack.session === session && ack.branch === branch) return { decision: null };
+  writeJsonSafe(ackFile, { session, branch, at: Date.now() });
+  const dirty = dirtyCount(proj);
+  return {
+    decision: 'ask',
+    reason: `Vas a cambiar archivos en la rama protegida "${branch}"${dirty ? ` (hay ${dirty} archivo(s) con cambios sin guardar)` : ''}. Confirma para seguir en "${branch}" o pide trabajar en una rama nueva (git switch -c <rama>). Solo se pregunta una vez por sesión.`
+  };
+}

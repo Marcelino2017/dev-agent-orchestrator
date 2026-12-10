@@ -44,9 +44,14 @@ const ASK = [
   [/\bgit\s+reset\s+--hard\b/i, 'git reset --hard (descarta cambios)'],
   [/\bgit\s+clean\s+-[a-z]*f/i, 'git clean (borra archivos sin seguimiento)'],
   [/\bgit\s+(branch\s+-D|stash\s+(drop|clear))\b/i, 'borrado de ramas o stashes'],
+  [/\bgit\s+(checkout\s+(-f\b|--\s|\.(\s|$))|restore\s+(?!--staged\b)\S|switch\s+(-f\b|--discard-changes))/i, 'descarta cambios sin guardar'],
+  [/\bgit\s+(merge|rebase|cherry-pick)\b(?!\s+--abort)|\bgit\s+commit\b[^;|]*--amend\b/i, 'merge, rebase o reescritura del historial'],
+  [/--env[=\s]+["']?prod\w*|\b(RAILS_ENV|APP_ENV|FLASK_ENV|MIX_ENV|ASPNETCORE_ENVIRONMENT|SPRING_PROFILES_ACTIVE|ENVIRONMENT|STAGE)=["']?prod\w*|\s--(prod|production)\b/i, 'entorno de producción'],
   [/\bdrop\s+(database|table|schema)\b|\btruncate\s+(table\s+)?\w+/i, 'sentencia SQL destructiva'],
-  [/\bdelete\s+from\s+[\w."]+\s*(;|$)/i, 'DELETE sin WHERE'],
-  [/\b(migrate:(fresh|reset)|db:(wipe|drop|reset|schema:load)|migrate\s+reset|flush\b)/i, 'reinicio o borrado de base de datos'],
+  [/\bdelete\s+from\s+[\w."`]+/i, 'borrado de registros (DELETE)'],
+  [/\bupdate\s+[\w."`]+\s+set\b(?![^;]*\bwhere\b)/i, 'UPDATE sin WHERE'],
+  [/\b(migrate:(fresh|reset|rollback|refresh)|db:(wipe|drop|reset|rollback|schema:load|seed:replant)|migrate\s+reset|flush(all|db)?\b|db\s+push\b[^;|]*--force-reset\b|alembic\s+downgrade|dropdb\b|dropdatabase\b)/i, 'reinicio, reversión o borrado de base de datos'],
+  [/\b(npm|pnpm|bun)\s+(i|install|add|remove|uninstall|rm|update|upgrade)((\s+-\S+)*)\s+[^-\s;&|]|\byarn\s+(add|remove|upgrade)\b|\bcomposer\s+(require|remove|update)\b|\bpip3?\s+(install|uninstall)\s+(?!-r\b)[^-\s]|\b(poetry|uv)\s+(add|remove)\b|\bbundle\s+(add|remove|update)\b|\bcargo\s+(add|remove)\b|\bgo\s+get\b|\b(flutter|dart)\s+pub\s+(add|remove|upgrade)\b|\bdotnet\s+(add|remove)\s+(\S+\s+)?package\b/i, 'cambio de dependencias'],
   [/\bdocker\s+(push|system\s+prune|volume\s+(rm|prune)|rm\s+-f|compose\s+down\s+[^;|]*-v)\b/i, 'operación Docker destructiva o de publicación'],
   [/\b(kubectl\s+(apply|delete|rollout|scale|exec)|helm\s+(install|upgrade|uninstall)|terraform\s+(apply|destroy)|ansible-playbook)\b/i, 'cambio de infraestructura'],
   [/\b(aws|gcloud|az)\s+\w+/i, 'CLI de nube'],
@@ -60,6 +65,26 @@ const ASK = [
   [/\b(del\s+\/[sq]|rmdir\s+\/s|remove-item\b[^;|]*-recurse)/i, 'borrado recursivo (Windows)'],
   [/(^|[;&|]\s*)(printenv|env)\s*($|[;&|])|\bget-childitem\s+env:/i, 'volcado de variables de entorno']
 ];
+
+// formatos de secretos reales: claves privadas y tokens con prefijo reconocible
+const SECRET_PATTERNS = [
+  [/-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY( BLOCK)?-----/, 'clave privada'],
+  [/\b(AKIA|ASIA)[0-9A-Z]{16}\b/, 'clave de acceso de AWS'],
+  [/\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b/, 'token de GitHub'],
+  [/\bglpat-[A-Za-z0-9_-]{20,}\b/, 'token de GitLab'],
+  [/\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}\b/, 'clave de API'],
+  [/\bxox[abposr]-[A-Za-z0-9-]{10,}\b/, 'token de Slack'],
+  [/\bAIza[0-9A-Za-z_-]{35}\b/, 'clave de API de Google'],
+  [/\b(sk|rk)_live_[0-9A-Za-z]{20,}\b/, 'clave de Stripe en producción']
+];
+
+/** ¿El texto contiene un secreto con formato reconocible? Devuelve el tipo o null. */
+export function findSecret(text) {
+  const t = String(text || '');
+  if (!t) return null;
+  for (const [re, label] of SECRET_PATTERNS) if (re.test(t)) return label;
+  return null;
+}
 
 function tokenize(segment) {
   return (segment.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((t) => t.replace(/^["']|["']$/g, ''));
@@ -117,6 +142,32 @@ export function evaluateBash(cmd, ctx) {
 
 const PROTECTED_INTERNALS = [/\.claude\/orchestrator\/(hooks|lib|bin)\//, /\.claude\/settings(\.local)?\.json$/];
 
+// Archivos cuyo cambio puede romper el proyecto, el despliegue o a otros módulos: se confirma antes de tocarlos.
+const CRITICAL_FILES = [
+  [/(^|\/)\.env(\.[\w-]+)?$/i, 'variables de entorno'],
+  [/(^|\/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.(json|lock)|requirements[\w.-]*\.txt|pyproject\.toml|poetry\.lock|Pipfile(\.lock)?|Gemfile(\.lock)?|Cargo\.(toml|lock)|go\.(mod|sum)|pom\.xml|(settings|build)\.gradle(\.kts)?|libs\.versions\.toml|gradle-wrapper\.properties|pubspec\.(yaml|lock)|[\w.-]+\.csproj)$/i, 'dependencias o build'],
+  [/(^|\/)(\.github\/workflows\/|\.gitlab-ci\.ya?ml$|Jenkinsfile$|azure-pipelines\.ya?ml$|\.circleci\/|bitbucket-pipelines\.ya?ml$)/i, 'pipeline de CI/CD'],
+  [/(^|\/)(Dockerfile[\w.-]*|(docker-)?compose[\w.-]*\.ya?ml|Procfile|vercel\.json|netlify\.toml|fly\.toml|app\.ya?ml|[\w.-]+\.tf)$|(^|\/)(k8s|kubernetes|helm|charts|terraform|deploy(ment)?s?)\/|(^|\/)deploy[\w.-]*\.(sh|ps1|ya?ml)$/i, 'despliegue o infraestructura'],
+  [/(^|\/)(migrations?|db\/migrate|database\/migrations)\/|(^|\/)(schema\.prisma|schema\.sql|structure\.sql)$/i, 'migraciones o esquema de base de datos'],
+  [/(^|\/)(auth|authentication|authorization|permissions?|policies|security)(\/|\.(php|js|ts|jsx|tsx|py|rb|java|kt|go|cs|dart|rs)$)|(^|\/)[\w-]*(AuthServiceProvider|SecurityConfig|WebSecurity\w*)\.\w+$/i, 'autenticación o permisos'],
+  [/(^|\/)(config\/[^/]+\.(php|rb|ya?ml|js|ts|json)|settings\.py|application(-\w+)?\.(ya?ml|properties)|appsettings[\w.]*\.json|AndroidManifest\.xml|Info\.plist|web\.config|nginx[\w.-]*\.conf)$/i, 'configuración de la aplicación']
+];
+
+/** ¿Es un archivo crítico? Devuelve la categoría o null. `extra`: expresiones de guard.criticalPaths. */
+export function criticalFileReason(relPath, extra = []) {
+  const p = String(relPath || '').replace(/\\/g, '/');
+  if (!p) return null;
+  for (const [re, label] of CRITICAL_FILES) if (re.test(p)) return label;
+  for (const src of extra) {
+    try {
+      if (new RegExp(src, 'i').test(p)) return 'ruta configurada en guard.criticalPaths';
+    } catch {
+      /* regex inválida */
+    }
+  }
+  return null;
+}
+
 /**
  * Evalúa acceso a archivos (Read/Edit/Write/MultiEdit).
  * @param {string} tool
@@ -145,6 +196,12 @@ export function evaluatePath(tool, filePath, ctx) {
 
   if (!isRead && PROTECTED_INTERNALS.some((re) => re.test(norm))) {
     return { decision: 'ask', reason: 'Modificación de la configuración de seguridad/orquestación del proyecto.' };
+  }
+  if (!isRead && ctx.confirmCritical !== false && isInside(ctx.project, abs)) {
+    const label = criticalFileReason(path.relative(ctx.project, abs), ctx.criticalPaths);
+    if (label) {
+      return { decision: 'ask', reason: `Archivo crítico (${label}): "${path.relative(ctx.project, abs).replace(/\\/g, '/')}". Antes de cambiarlo, explica al usuario qué cambias y por qué, qué puede verse afectado y tu recomendación o una alternativa más segura.` };
+    }
   }
   return { decision: null };
 }

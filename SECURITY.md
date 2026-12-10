@@ -22,7 +22,7 @@ Incluye, cuando puedas: la versión del orquestador y de Claude Code, el sistema
 
 ### Qué cuenta como vulnerabilidad
 
-- Saltarse el guardián con un comando que debería bloquearse (lectura de secretos, borrados fuera del proyecto, ejecución de scripts remotos).
+- Saltarse el guardián con un comando que debería bloquearse (lectura de secretos, borrados fuera del proyecto, ejecución de scripts remotos) o que debería pedir confirmación (archivos críticos, borrado de datos, descartar cambios sin guardar, producción).
 - Que el instalador escriba fuera del proyecto o modifique la configuración global del usuario.
 - Que la desinstalación deje reglas de permisos o hooks del orquestador.
 
@@ -54,7 +54,7 @@ When possible, include the orchestrator and Claude Code versions, the operating 
 
 ### What counts as a vulnerability
 
-- Bypassing the guard with a command that should be blocked (reading secrets, deleting outside the project, running remote scripts).
+- Bypassing the guard with a command that should be blocked (reading secrets, deleting outside the project, running remote scripts) or that should ask for confirmation (critical files, deleting data, discarding uncommitted changes, production).
 - The installer writing outside the project or changing the user's global configuration.
 - Uninstalling leaving behind the orchestrator's permission rules or hooks.
 

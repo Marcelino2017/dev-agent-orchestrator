@@ -26,7 +26,7 @@ Se instala **por proyecto**, nunca de forma global. Además incluye un **registr
 | | |
 |---|---|
 | **Ahorra tokens** | Un clasificador local decide la ruta sin llamar a ningún modelo. Las tareas mecánicas van a haiku, la implementación a sonnet y solo el diseño complejo a opus. |
-| **Trabaja solo, con límites** | Resuelve sin pedir confirmación constante, pero un guardián bloquea secretos, comandos destructivos y despliegues no autorizados. |
+| **Trabaja solo, con límites** | Resuelve sin pedir confirmación constante, pero te consulta antes de cambios con riesgo (archivos críticos, datos, dependencias, la rama `main`) y un guardián bloquea secretos, comandos destructivos y despliegues no autorizados. |
 | **No da por terminado sin probar** | Si se editó código y no se ejecutaron las pruebas, lo detecta y pide ejecutarlas antes de cerrar. |
 | **Commits y PR limpios** | Estándar de commits agrupados por tarea, con tu aprobación antes de `git add`, y sin marcas de agua de IA. |
 | **Reversible y sin dependencias** | Solo Node.js. `uninstall` deja `settings.json` y `CLAUDE.md` como estaban. |
@@ -132,7 +132,8 @@ Todo vive en `.claude/orchestrator/orchestrator.config.json`, dentro de tu proye
   "models": { "agents": { "architect": "premium", "browser-tester": "economy" } },
   "limits": { "maxSubagentsPerTurn": 6, "maxSessionTokens": 0 },
   "completion": { "requireTests": true },
-  "guard": { "blockAiMarks": true },
+  "guard": { "blockAiMarks": true, "confirmCriticalChanges": true, "detectSecrets": true },
+  "git": { "protectedBranches": ["main", "master"], "confirmOnProtectedBranch": true },
   "updates": { "check": true }
 }
 ```
@@ -162,9 +163,15 @@ Cómo publicar el tuyo: [docs/registry.md](docs/registry.md).
 
 ## Seguridad
 
-Autonomía significa menos interrupciones, no menos controles. El guardián bloquea la lectura de secretos, los comandos destructivos, los cambios de configuración global y las marcas de agua de IA. Además, pide confirmación antes de push y despliegues.
+Autonomía significa menos interrupciones, no menos controles.
 
-Detalle y limitaciones en [docs/security.md](docs/security.md). Para reportar una vulnerabilidad, consulta [SECURITY.md](SECURITY.md).
+| Siempre bloqueado | Te pregunta antes | Te avisa |
+|---|---|---|
+| Leer o versionar secretos (`.env`, claves) · `rm -rf` fuera del proyecto · scripts remotos (`curl \| bash`) · cambios de configuración global · marcas de agua de IA | Archivos críticos (configuración, dependencias, CI/CD, migraciones, autenticación) · borrar o modificar datos · añadir dependencias · descartar cambios sin guardar · push, merge, rebase y despliegues · producción · primer cambio en `main`/`master` · tareas grandes (plan) | Rama actual y cambios sin guardar · secretos versionados en git · claves o tokens escritos en el código · qué hacer si algo falla dos veces |
+
+Al preguntar, explica qué quiere cambiar y por qué, qué puede verse afectado y alternativas más seguras. Detalle y limitaciones en [docs/security.md](docs/security.md).
+
+Para reportar una vulnerabilidad, consulta [SECURITY.md](SECURITY.md).
 
 ## Documentación
 

@@ -8,6 +8,7 @@ import { readJson, REPO_ROOT } from './lib/util.mjs';
 import { detectProject } from '../core/runtime/lib/detect.mjs';
 import { looksLikeModel } from '../core/runtime/lib/models.mjs';
 import { doctor } from './doctor.mjs';
+import { smokeTest } from './smoke.mjs';
 import { spawnSync } from 'node:child_process';
 import { installedVersion, fetchLatest, updateSettings, updateCommand, compareVersions, DEFAULT_REPO } from '../core/runtime/lib/updates.mjs';
 
@@ -20,6 +21,8 @@ Comandos
   install [dir]            Instala (o completa) el orquestador en el proyecto. Idempotente.
   update [dir]             Actualiza archivos del orquestador conservando tu configuración.
   check-update [dir]       Compara la versión instalada con la última publicada en GitHub.
+  smoke-test               Prueba real con la CLI claude en un proyecto temporal (gasta pocos tokens).
+                           Opciones: --model haiku|sonnet, --only routing,guard,subagent, --keep
   uninstall [dir]          Desinstala y restaura settings.json y CLAUDE.md.
   enable | disable [dir]   Activa o desactiva el orquestador en el proyecto.
   status [dir]             Estado, límites y consumo de tokens registrado.
@@ -59,7 +62,7 @@ Opciones
 function parse(argv) {
   const flags = {};
   const pos = [];
-  const valued = new Set(['-t', '--target', '--session-model', '--with', '--kind', '--profile']);
+  const valued = new Set(['-t', '--target', '--session-model', '--with', '--kind', '--profile', '--model', '--only']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (valued.has(a)) flags[a.replace(/^-+/, '')] = argv[++i];
@@ -95,7 +98,7 @@ export async function main(argv) {
   const { flags, pos } = parse(argv);
   const [cmd, ...rest] = pos;
   if (!cmd || flags.help || cmd === 'help') return console.log(HELP);
-  const subcommands = new Set(['models', 'skills', 'list', 'info', 'add', 'remove', 'new', 'validate', 'profile']);
+  const subcommands = new Set(['models', 'skills', 'list', 'info', 'add', 'remove', 'new', 'validate', 'profile', 'smoke-test']);
   const targetArg = flags.target || flags.t || (!subcommands.has(cmd) && rest[0]) || process.cwd();
   const target = path.resolve(targetArg);
   const common = { force: !!flags.force, dry: !!flags['dry-run'], allSkills: !!flags['all-skills'], shellHooks: !!flags['shell-hooks'], noAutonomy: !!flags['no-autonomy'], sessionModel: flags['session-model'], allowSelf: !!flags['allow-self'] };
@@ -176,6 +179,12 @@ export async function main(argv) {
       const before = installedVersion(target);
       printSync(sync(target, { ...common, requireInstalled: true }), common.dry);
       if (!common.dry) console.log(before && before !== VERSION ? `Versión: ${before} -> ${VERSION}` : `Versión: ${VERSION} (la misma que ya tenías). Si esperabas una más nueva, npx pudo usar una copia en caché: fija la versión con ${updateCommand(DEFAULT_REPO, 'X.Y.Z')}.`);
+      return;
+    }
+    case 'smoke-test': {
+      const r = smokeTest({ model: flags.model || 'haiku', keep: !!flags.keep, only: flags.only ? String(flags.only).split(',') : null });
+      if (flags.json) console.log(JSON.stringify(r));
+      process.exitCode = r.failed ? 1 : 0;
       return;
     }
     case 'check-update': {

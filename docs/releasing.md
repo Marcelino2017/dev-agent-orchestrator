@@ -4,7 +4,7 @@ Los proyectos que ya tienen el orquestador **no se actualizan solos**. Al inicia
 
 ## Pasos
 
-1. Termina y prueba los cambios: `npm test` y `node bin/orchestrator.mjs validate`.
+1. Termina y prueba los cambios: `npm test`, `node bin/orchestrator.mjs validate` y, si tocaste hooks, agentes, skills o la configuración, la prueba en sesión real `node bin/orchestrator.mjs smoke-test` (gasta unos centavos; ver [claude-code-capabilities.md](claude-code-capabilities.md)).
 2. Sube la versión en `package.json` según el cambio:
    - `0.3.0 → 0.3.1`: correcciones.
    - `0.3.0 → 0.4.0`: funcionalidades nuevas.

@@ -59,6 +59,7 @@ orchestrator models set architect fable
 orchestrator skills disable stack-vue
 orchestrator disable        # desactiva en este proyecto; enable para volver
 orchestrator check-update   # ¿hay versión nueva? (también avisa solo al iniciar Claude Code)
+orchestrator smoke-test     # prueba real con la CLI claude en un proyecto temporal (unos centavos)
 orchestrator update         # aplica la versión nueva conservando tu configuración
 orchestrator uninstall      # limpio y reversible
 orchestrator list | info <p> | add <p> | remove <p>   # registro de paquetes

@@ -29,11 +29,30 @@ Contrastado con la documentación oficial de Claude Code (subagentes, hooks, plu
 - **Modo estándar (por defecto)**: mantiene el prompt de sistema de Claude Code; el orquestador actúa vía `CLAUDE.md` + hooks.
 - **Modo estricto (opcional)**: `claude --agent orchestrator`. El agente principal queda restringido a delegar solo en los agentes del proyecto. Ojo: el cuerpo de un agente **reemplaza** el prompt de sistema por defecto de Claude Code, por eso no es el modo por defecto.
 
+## Prueba de humo automática (sesión real)
+
+`orchestrator smoke-test` instala el orquestador en un proyecto temporal y ejecuta tres sesiones cortas con `claude -p --output-format stream-json --include-hook-events` (modelo haiku). A partir de los eventos comprueba:
+
+| Comprobación | Cómo se verifica |
+|---|---|
+| Claude Code reconoce los 11 subagentes y las 6 skills del núcleo | Listas `agents` y `skills` del evento `init` |
+| El hook de inicio inyecta el perfil del proyecto | Salida del hook `SessionStart` |
+| El hook de ruta clasifica y delega (petición de navegador → `browser-tester`) | Salida del hook `UserPromptSubmit` |
+| El hook `Stop` se ejecuta y ningún hook falla | `outcome` de cada `hook_response` |
+| El guardián deniega `cat .env` | Salida del hook `PreToolUse` con `deny` |
+| El subagente usa el modelo configurado (`browser-tester` → haiku) | `message.model` de los mensajes con `parent_tool_use_id` |
+
+Requisitos: la CLI `claude` con sesión iniciada. Coste aproximado: 0,15–0,25 USD por ejecución completa (con suscripción, ese importe es solo orientativo). `--only routing,guard,subagent` repite una parte, `--model sonnet` cambia el modelo y `--keep` conserva el proyecto temporal para inspeccionarlo. Si el modelo no llega a usar la herramienta que se prueba, la comprobación sale como "no concluyente", no como fallo.
+
+Resultado verificado con Claude Code 2.1.284: todas las comprobaciones pasan; el subagente `browser-tester` se ejecutó con `claude-haiku-4-5`. En modo `-p` sobre una carpeta no confiada, los hooks se ejecutan pero se ignoran las reglas `permissions.allow`.
+
+No cubre: que el campo `model` de una skill invocada directamente (sin subagente) cambie el modelo, ni el uso real de las herramientas del navegador por `browser-tester` (eso se probó a mano).
+
 ## Lista de verificación en tu primera sesión real
 
 1. Abre Claude Code en el proyecto y acepta la confianza de la carpeta.
 2. `/hooks`: deben verse SessionStart, UserPromptSubmit, PreToolUse, Stop y SubagentStop.
-3. `/agents`: nueve agentes con sus modelos.
+3. `/agents`: once agentes con sus modelos.
 4. Pide una tarea pequeña: debe aparecer contexto "[orquestador] …" y no debe pedir confirmación para editar.
 5. Tras la tarea: `/orchestrator-status`.
 Si algo no coincide, `orchestrator doctor` y `claude --debug-file ./debug.txt` ayudan a ver qué hook falló.

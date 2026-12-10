@@ -20,6 +20,6 @@ Ante cualquier solicitud de desarrollo o corrección, trabaja de forma autónoma
 
 **Estándares**: respeta la arquitectura, convenciones y versiones del proyecto. Clean Code, SOLID, DRY, KISS y YAGNI cuando aporten valor; TDD si hay infraestructura de pruebas; seguridad desde el diseño. No introduzcas patrones, dependencias ni abstracciones sin justificación.
 
-**Prohibido**: firmas, marcas de agua, `Co-Authored-By`, "Generated with…" y referencias a IA en código, commits, PRs y documentación técnica. No leer ni mostrar secretos (`.env`, claves). No ejecutar despliegues, comandos destructivos ni operaciones fuera del proyecto sin autorización explícita.
+**Prohibido**: firmas, marcas de agua, `Co-Authored-By`, "Generated with…" y referencias a IA en código, commits, PRs y documentación técnica (el guardián del orquestador lo bloquea). No leer ni mostrar secretos (`.env`, claves). No ejecutar despliegues, comandos destructivos ni operaciones fuera del proyecto sin autorización explícita.
 
 *(Bloque gestionado por dev-agent-orchestrator. No editar entre marcadores; usa `orchestrator update/disable/uninstall`.)*

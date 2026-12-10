@@ -19,6 +19,7 @@ Autonomía significa **menos interrupciones, no menos controles**. Tres capas:
 | Ciclos infinitos entre agentes | Profundidad 1 + `maxSubagentsPerTurn` + `maxIdenticalDelegations` |
 | Superar límites de consumo | `maxSessionTokens` deniega nuevas delegaciones |
 | Escribir en la configuración del propio orquestador | ask |
+| Marcas de agua de IA (`Co-Authored-By` de una IA, "Generated with …", enlaces de atribución, "generado por <IA>") | En `git commit` / `gh pr create/edit` (incluido el archivo de `-F`) y en el texto nuevo de `Write`/`Edit` → **deny** (`guard.blockAiMarks`). Las menciones normales ("integrar la API de OpenAI") no se bloquean |
 
 ## Puerta de finalización con pruebas
 

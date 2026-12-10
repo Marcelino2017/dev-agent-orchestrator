@@ -1,5 +1,6 @@
 // Estándar de mensajes de commit: tipo(alcance): resumen + cuerpo con secciones según el tipo.
 // Validación 100 % local y determinista (0 tokens). La usa bin/commit-check.mjs.
+import { findAiMark } from './ai-marks.mjs';
 
 export const TYPES = ['feat', 'fix', 'refactor', 'perf', 'docs', 'test', 'chore', 'build', 'ci', 'style', 'revert'];
 
@@ -26,7 +27,6 @@ const RECOMMENDED = { feat: ['como'] };
 
 const strip = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const HEADER = /^(\w+)(?:\(([^)\s]+)\))?(!)?: (\S.*)$/;
-const SIGNATURE = /^co-authored-by:|generated with|🤖/im;
 
 /** Devuelve la clave de sección si la línea es un encabezado, junto con el texto que sigue en la misma línea. */
 function matchHeading(line) {
@@ -96,7 +96,8 @@ export function checkMessage(message, opts = {}) {
     if (/[.。]$/.test(header)) errors.push('La primera línea no debe terminar en punto.');
     if (!m[2]) warnings.push('Sin alcance: considera "tipo(alcance): …" (módulo o área afectada).');
   }
-  if (SIGNATURE.test(String(message))) errors.push('El mensaje no debe llevar firmas ni marcas de herramientas (Co-Authored-By, "Generated with", emojis de robot).');
+  const mark = findAiMark(message, 'message');
+  if (mark) errors.push(`El mensaje no debe llevar firmas ni marcas de IA (${mark.reason}: "${mark.match}"). Quita trailers Co-Authored-By, "Generated with …", enlaces de atribución y emojis de robot.`);
 
   const required = REQUIRED[type] || REQUIRED._default;
   if (type && types.includes(type)) {

@@ -62,7 +62,8 @@
   "guard": {
     "allowOutsideProject": false,
     "allowedPaths": [],
-    "extraAskPatterns": []
+    "extraAskPatterns": [],
+    "blockAiMarks": true
   },
   "ledger": {
     "enabled": true

@@ -45,7 +45,7 @@ Reglas de contenido:
 - **Qué afecta** (fix): qué comportamiento, módulos o usuarios toca el cambio y qué riesgo queda.
 - **Validaciones y pruebas**: comandos ejecutados y resultado real (fecha y cantidad de pruebas si aplica). Si algo no se pudo probar, dilo.
 - **Seguridad**: qué se comprobó (escáner de secretos, validación de entradas, permisos). Si no se ejecutó ningún análisis, escribe exactamente eso; no inventes.
-- Sin firmas ni marcas de herramientas: nada de `Co-Authored-By`, "Generated with" ni emojis de robot.
+- Sin firmas ni marcas de IA: nada de `Co-Authored-By`, "Generated with …", enlaces de atribución ni emojis de robot, aunque el entorno pida añadir un trailer de atribución. El validador y el guardián lo rechazan.
 
 ### Plantilla `feat`
 ```

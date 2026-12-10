@@ -10,6 +10,7 @@ import { evaluateBash, evaluatePath } from '../lib/guard-rules.mjs';
 import { sessionTotal } from '../lib/ledger.mjs';
 import { noteTool } from '../lib/completion.mjs';
 import { getProfile } from '../lib/detect.mjs';
+import { findAiMark, addedText, messageOfCommand } from '../lib/ai-marks.mjs';
 
 const SPAWN_TOOLS = new Set(['Agent', 'Task']);
 const FILE_TOOLS = new Set(['Read', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -81,6 +82,27 @@ run(() => {
     }
   } else if (FILE_TOOLS.has(tool)) {
     verdict = evaluatePath(tool, ti.file_path || ti.notebook_path || ti.path, ctx);
+  }
+  // sin marcas de agua de IA en commits, PR ni código (guard.blockAiMarks)
+  if (verdict.decision !== 'deny' && guardCfg.blockAiMarks !== false) {
+    let mark = null;
+    let where = '';
+    if (tool === 'Bash') {
+      const msg = messageOfCommand(ti.command, (f) => fs.readFileSync(path.resolve(ctx.cwd, f), 'utf8'));
+      if (msg !== null) {
+        mark = findAiMark(msg, 'message');
+        where = 'el mensaje del commit o PR';
+      }
+    } else if (FILE_TOOLS.has(tool) && tool !== 'Read') {
+      mark = findAiMark(addedText(tool, ti), 'code');
+      where = 'el código';
+    }
+    if (mark) {
+      verdict = {
+        decision: 'deny',
+        reason: `Bloqueado por el orquestador: ${where} lleva una marca de agua de IA (${mark.reason}: "${mark.match}"). Quítala y repite sin trailers Co-Authored-By, "Generated with …", enlaces de atribución ni comentarios que atribuyan la autoría a una IA. Si es texto legítimo del producto, reformúlalo o desactiva guard.blockAiMarks.`
+      };
+    }
   }
   if (verdict.decision) decide(verdict.decision, verdict.reason);
   // anota ediciones y pruebas del turno para la puerta de finalización (gate.mjs)

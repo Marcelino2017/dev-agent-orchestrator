@@ -18,6 +18,7 @@ Archivo: `.claude/orchestrator/orchestrator.config.json` (tuyo; `update` nunca p
 | `skills.disabled` / `skills.extra` | `[]` | Quitar o añadir skills sobre las detectadas |
 | `guard.allowOutsideProject` / `allowedPaths` | `false` / `[]` | Excepciones a la regla de rutas |
 | `guard.extraAskPatterns` | `[]` | Regex adicionales que piden confirmación en Bash |
+| `guard.blockAiMarks` | `true` | Bloquea marcas de agua de IA: trailers `Co-Authored-By` de una IA, "Generated with …", enlaces de atribución y frases como "generado por <IA>" en commits, PR y código escrito. También fija `includeCoAuthoredBy: false` en `settings.json` |
 | `ledger.enabled` | `true` | Registro de consumo |
 
 Tras editar a mano modelos, agentes o skills: `orchestrator update`.

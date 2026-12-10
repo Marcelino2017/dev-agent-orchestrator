@@ -26,7 +26,7 @@ Primera línea: `tipo(alcance): resumen` (máx. 72 caracteres, sin punto final).
 | Validaciones y pruebas | sí | sí | sí | — |
 | Seguridad | sí | — | — | — |
 
-Reglas: la lista de archivos debe coincidir con lo que entra en el commit; validaciones y seguridad solo con lo que realmente se ejecutó (si no se ejecutó, se dice); sin firmas ni marcas de herramientas (`Co-Authored-By`, "Generated with"). Las plantillas completas de `feat` y `fix` están en la skill.
+Reglas: la lista de archivos debe coincidir con lo que entra en el commit; validaciones y seguridad solo con lo que realmente se ejecutó (si no se ejecutó, se dice); sin firmas ni marcas de IA (`Co-Authored-By`, "Generated with …", enlaces de atribución, 🤖). Además, el guardián rechaza cualquier `git commit` o `gh pr create/edit` cuyo mensaje (incluido el de `-F`) lleve esas marcas, y `settings.json` queda con `attribution.commit/pr` vacíos e `includeCoAuthoredBy: false` para que Claude Code no las añada. Las plantillas completas de `feat` y `fix` están en la skill.
 
 ## Validador
 

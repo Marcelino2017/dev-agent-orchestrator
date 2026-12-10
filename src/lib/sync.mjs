@@ -269,6 +269,8 @@ export function sync(targetDir, opts = {}) {
   const scalars = {};
   if (!opts.noAutonomy && (cfg.autonomy && cfg.autonomy.level) !== 'guided') scalars['permissions.defaultMode'] = 'acceptEdits';
   if (opts.sessionModel) scalars.model = opts.sessionModel;
+  // sin firmas de IA en commits y PR: attribution.commit/pr = "" (fragmento) y la clave antigua
+  if ((cfg.guard || {}).blockAiMarks !== false) scalars.includeCoAuthoredBy = false;
   const merged = mergeSettings(existingSettings || {}, fragment, {
     prevRecord: prevManifest && prevManifest.settings,
     scalars,

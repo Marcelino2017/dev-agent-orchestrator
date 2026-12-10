@@ -17,7 +17,8 @@ export function tmpProject({ sample = true } = {}) {
 }
 
 export function cleanup(dir) {
-  fs.rmSync(dir, { recursive: true, force: true });
+  // en Windows el antivirus o el indexador retienen a veces un archivo recién escrito (ENOTEMPTY/EBUSY): se reintenta
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
 export function cli(args, opts = {}) {

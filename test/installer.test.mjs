@@ -192,7 +192,7 @@ test('no toca configuraciones globales del usuario', () => {
   try {
     const r = cli(['install', dir], { env: { ...process.env, HOME: fakeHome, USERPROFILE: fakeHome } });
     assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(fs.readdirSync(fakeHome), []);
+    assert.deepEqual(fs.readdirSync(fakeHome, { recursive: true }), [], `HOME tocado: ${fs.readdirSync(fakeHome, { recursive: true }).join(", ")}`);
   } finally {
     cleanup(dir);
     cleanup(fakeHome);

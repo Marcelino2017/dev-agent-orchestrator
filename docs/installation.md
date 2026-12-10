@@ -10,7 +10,7 @@ Sin clonar (recomendado), desde la carpeta del proyecto:
 npx -y github:Marcelino2017/dev-agent-orchestrator install --session-model sonnet
 npx -y github:Marcelino2017/dev-agent-orchestrator add bugfix-orchestrator   # paquetes del registro (opcional)
 ```
-Cualquier comando de esta guía funciona igual anteponiendo `npx -y github:Marcelino2017/dev-agent-orchestrator` en lugar de `orchestrator`. Para fijar versión: `...dev-agent-orchestrator#v0.3.0`. Paquetes disponibles y cómo publicar los tuyos: [registry.md](registry.md).
+Cualquier comando de esta guía funciona igual anteponiendo `npx -y github:Marcelino2017/dev-agent-orchestrator` en lugar de `orchestrator`. Para fijar versión: `...dev-agent-orchestrator#v0.4.0`. Paquetes disponibles y cómo publicar los tuyos: [registry.md](registry.md).
 
 Clonando el repositorio:
 

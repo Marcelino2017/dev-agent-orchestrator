@@ -24,7 +24,7 @@ npx -y github:Marcelino2017/dev-agent-orchestrator remove framework-migrator
 ```
 
 - `add` instala el núcleo si el proyecto aún no lo tiene. También: `install --with a,b`.
-- Para fijar una versión usa una etiqueta: `github:Marcelino2017/dev-agent-orchestrator#v0.3.0`.
+- Para fijar una versión usa una etiqueta: `github:Marcelino2017/dev-agent-orchestrator#v0.4.0`.
 - Los paquetes instalados quedan en `.claude/orchestrator/orchestrator.config.json` → `packages.installed`; `update` los mantiene al día y `uninstall` los retira junto con el núcleo.
 - Sus modelos se cambian igual que los del núcleo: `orchestrator models set framework-migrator opus`.
 - Si editas un archivo de un paquete en tu proyecto, `update` y `remove` lo conservan (igual que con el núcleo).

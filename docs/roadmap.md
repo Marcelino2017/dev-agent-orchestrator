@@ -1,6 +1,9 @@
 # Roadmap
 
-## v0.3 (actual)
+## v0.4 (actual)
+Agente `browser-tester` y skill `browser-testing`: pruebas y consultas en el navegador con haiku (escala a sonnet si se atasca), lectura como texto antes que capturas, acciones agrupadas y parada temprana ante bloqueos.
+
+## v0.3
 Aviso de versión nueva al iniciar sesión y `check-update` (versiones con etiqueta y `CHANGELOG.md`; nunca actualiza solo). Estándar de commits con aprobación previa y agente `committer` barato (`commit-standard`). Bloqueo de marcas de agua de IA en commits, PR y código.
 
 ## v0.2

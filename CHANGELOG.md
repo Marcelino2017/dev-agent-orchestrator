@@ -7,6 +7,16 @@ Quien tenga el orquestador instalado actualiza con:
 npx -y github:Marcelino2017/dev-agent-orchestrator#vX.Y.Z update
 ```
 
+## 0.4.0 — 2026-12-10
+
+### Añadido
+- Agente `browser-tester` y skill `browser-testing` para probar, validar o consultar páginas en el navegador con pocos tokens: haiku por defecto y escalado a sonnet una sola vez si responde `ESCALAR`. Prioriza pruebas Playwright/Cypress reutilizables, lee la página como texto antes que con capturas, agrupa acciones y se detiene ante el primer bloqueo.
+- El clasificador detecta las peticiones de navegador ("pruébalo en el navegador", "valida en localhost:3000", "e2e") y añade la validación en el navegador al final de una tarea de desarrollo.
+- Configuración nueva: `browser.escalateTo` y `browser.maxActions`. Ver [docs/browser-testing.md](docs/browser-testing.md).
+
+### Qué hacer al actualizar
+- Nada especial: `update` instala el agente y la skill nuevos y conserva tu configuración.
+
 ## 0.3.0 — 2026-12-10
 
 ### Añadido

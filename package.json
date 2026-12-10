@@ -1,6 +1,6 @@
 {
   "name": "dev-agent-orchestrator",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Orquestador autónomo de agentes de IA para Claude Code y registro de agentes/orquestadores instalables por proyecto.",
   "type": "module",
   "private": true,

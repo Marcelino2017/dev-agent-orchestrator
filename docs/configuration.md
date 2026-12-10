@@ -32,7 +32,7 @@ Tras editar a mano modelos, agentes o skills: `orchestrator update`.
 
 - `profile`: perfil de coste activo (`ahorro`, `equilibrado`, `calidad`); se cambia con `orchestrator profile set` (ver [model-strategy.md](model-strategy.md#perfiles-de-coste)).
 - `routing.planStandard`: si es `true`, `architect` participa también en tareas `standard` (lo activa el perfil `calidad`).
-- `completion.requireTests` (por defecto `true`) y `completion.maxBlocksPerTurn` (por defecto `1`): puerta de finalización con pruebas ([security.md](security.md#puerta-de-finalización-con-pruebas)).
+- `completion.requireTests` (por defecto `true`) y `completion.maxBlocksPerTurn` (por defecto `1`): puerta de finalización con pruebas ([security.md](security.md#puerta-de-finalización-no-terminar-sin-probar)).
 
 ## `triggers`: disparadores de agentes
 

@@ -1,7 +1,10 @@
 # Roadmap
 
-## v0.2 (actual)
-Estándar de commits con aprobación previa y agente `committer` barato (`commit-standard`). Puerta de finalización con pruebas (hook `Stop`) y perfiles de coste (`ahorro`, `equilibrado`, `calidad`). Registro de paquetes en `registry/` (agentes, orquestadores, packs de skills) con `list/info/add/remove/new/validate`; instalación sin clonar con `npx github:`; CI con validación del registro (ADR-0010).
+## v0.3 (actual)
+Aviso de versión nueva al iniciar sesión y `check-update` (versiones con etiqueta y `CHANGELOG.md`; nunca actualiza solo). Estándar de commits con aprobación previa y agente `committer` barato (`commit-standard`). Bloqueo de marcas de agua de IA en commits, PR y código.
+
+## v0.2
+Puerta de finalización con pruebas (hook `Stop`) y perfiles de coste (`ahorro`, `equilibrado`, `calidad`). Registro de paquetes en `registry/` (agentes, orquestadores, packs de skills) con `list/info/add/remove/new/validate`; instalación sin clonar con `npx github:`; CI con validación del registro (ADR-0010).
 
 ## v0.1 (MVP)
 Instalación por proyecto idempotente; 9 agentes + `orchestrator`; 18 skills; clasificador local; guardián; registro de consumo; caché de análisis; pruebas automatizadas.
